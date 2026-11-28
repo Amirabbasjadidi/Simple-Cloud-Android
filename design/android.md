@@ -1,0 +1,83 @@
+# Android overrides of the Simple Cloud design system
+
+The global design system lives in the server repo: `design-system/simple-cloud/MASTER.md`, with the
+implemented colours in `static/app.css` (they win over MASTER.md where they differ). This file only
+lists what is **different or extra on Android**, the same way MASTER's `pages/` files override it.
+Anything not listed here follows MASTER.md and app.css unchanged. Never copy and diverge: change the
+web source first, then mirror it here.
+
+## Where each shared piece comes from
+
+| Piece | Web source | Android | How to update |
+|---|---|---|---|
+| Colours (light + dark) | `static/app.css` `:root` / `[data-theme="dark"]` | `ui/theme/Color.kt`, same token names in camelCase | Copy the hex values by hand |
+| Spacing, radii | `--space-*`, `--radius-*` | `ui/theme/Dimens.kt` (1 px = 1 dp) | By hand |
+| Text sizes, weights, line heights | `--text-*`, `body`, `h1`–`h3`, `.btn`, `label` | `ui/theme/Type.kt` (px → sp) | By hand |
+| Fonts | `static/fonts/` (woff2) | `res/font/` (TTF of the same releases: Vazirmatn v33.003 variable, Fira Sans 4.202) | Download the TTFs from the same releases |
+| Icons | `static/icons.svg` | `res/drawable/ic_*.xml` | `python tools/svg_to_vectors.py <server>/static/icons.svg` |
+| Persian wording | `simplecloud/translations/fa.json` | `res/values/strings.xml` | Copy exact terms; app-only strings are marked |
+
+## Overrides
+
+### Touch targets: 48dp
+The web's `--tap` is 44px. Android's minimum is 48dp (Material, Android accessibility guidance), so
+every tappable element is at least 48×48dp (`Dimens.tap`). Visual size can be smaller; the hit area
+can't.
+
+### Material 3 role mapping
+Stock Material 3 components are used (`system-controls`), coloured from the web tokens
+(`Theme.kt`):
+
+| M3 role | Token |
+|---|---|
+| primary / onPrimary | primary / onPrimary |
+| primaryContainer, secondaryContainer / on… | primarySoft / onPrimarySoft (selected tab indicator = web's active nav link) |
+| background / onBackground | bg / fg |
+| surface, surfaceContainer, …Low, …Lowest | surface |
+| surfaceVariant, surfaceContainerHigh, …Highest | surface2 |
+| onSurfaceVariant | fgMuted |
+| outline / outlineVariant | borderStrong / border |
+| error / onError, errorContainer / on… | danger / onDanger, dangerSoft / onDangerSoft |
+| tertiary | accent |
+
+Tokens with no M3 role (success, warning, accent, borderStrong, ring, backdrop, …) are read from
+`SimpleCloudTheme.colors`. Material You dynamic colour is **off**: the app always uses the web
+palette. Hover tokens are mirrored for parity but unused (no hover on touch).
+
+### Top-level navigation
+The web has a sidebar (Files, Upload, …). The app has three top-level destinations: **Files**
+(فایل‌ها, `folder` icon), **Transfers** (انتقال‌ها, `upload` icon, app-only: the upload queue) and
+**Settings** (تنظیمات, `settings` icon).
+- Width < 600dp (phones in portrait): bottom navigation bar.
+- Width ≥ 600dp (phones in landscape, tablets): navigation rail at the start edge (right in RTL).
+- Back from any tab returns to Files, then leaves the app. Each tab keeps its own state.
+- The selected item uses primarySoft / onPrimarySoft, like the web's `aria-current` nav link.
+
+### System bars (edge-to-edge)
+The app draws behind the status and navigation bars (required from targetSdk 35). Bars are
+transparent; their icons follow the system light/dark mode, which is also the app's mode. Content
+is padded by the window insets (Scaffold), so nothing sits under the bars, the gesture area or a
+display cutout. The window background before Compose starts is `bg`, so dark mode has no white flash.
+
+### Light / dark
+Follows the system setting, like the web's default (`prefers-color-scheme`). No in-app theme switch
+yet (the web has one; add it here only if the app needs it).
+
+### Language and direction
+Persian (RTL) by default regardless of the phone's language; English selectable in Settings.
+Layout uses start/end only, so RTL needs no overrides. Icons the web flips in RTL (`icon-flip`, e.g.
+`logout`) are `autoMirrored`. Persian UI uses Vazirmatn for all text (as the web's `:root[lang="fa"]`);
+English UI uses Fira Sans with Vazirmatn as the fallback for Persian characters (Android 10+; on
+Android 8–9 the system font is the fallback). Language names in the picker are written in their own
+language, as on the web.
+
+### Launcher icon
+The web's `cloud` icon (its brand mark) in white on `primary`, as an adaptive icon with a monochrome
+layer for themed icons.
+
+### Empty states
+Centered 56dp icon (the web's `.icon-xl`) in fgMuted above a fgMuted message in body size.
+
+### Motion
+Only stock Material transitions for now. They follow the system animation scale, so "Remove
+animations" in accessibility settings turns them off.

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cleartext HTTP is allowed for every host: Simple Cloud runs on the local network over plain HTTP
+     (e.g. http://cloud.lan) and its address is typed or scanned by the user, so it can't be listed
+     here in advance. Only the user's own server is ever contacted. See README "Security notes". -->
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config cleartextTrafficPermitted="true" tools:ignore="InsecureBaseConfiguration">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

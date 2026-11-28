@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- The full icon set is generated from the web's icons.svg (tools/svg_to_vectors.py); icons not
+         used yet are expected, and release builds shrink them away. -->
+    <issue id="UnusedResources">
+        <ignore path="src/main/res/drawable/ic_*.xml" />
+    </issue>
+    <!-- Distributed as an APK, not an app bundle: every language is always installed. -->
+    <issue id="AppBundleLocaleChanges" severity="ignore" />
+    <!-- aapt2 only accepts adaptive icons from a -v26 folder, even with minSdk 26. -->
+    <issue id="ObsoleteSdkInt">
+        <ignore path="src/main/res/mipmap-anydpi-v26" />
+    </issue>
+</lint>
