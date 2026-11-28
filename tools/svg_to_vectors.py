@@ -13,7 +13,7 @@ from pathlib import Path
 SVG = "{http://www.w3.org/2000/svg}"
 OUT = Path(__file__).resolve().parent.parent / "app/src/main/res/drawable"
 # Icons the web flips in RTL (class "icon-flip" in the templates): mirrored automatically on Android.
-MIRRORED = {"logout"}
+MIRRORED = {"logout", "back", "chevron"}
 
 
 def circle_path(c):
