@@ -117,13 +117,12 @@ class ApiClientTest {
         assertFalse(e.accountDisabled)
     }
 
-    // Shape announced for the pending server change (403 + account_disabled); message text not final yet.
     @Test fun disabledAccount() {
-        respond(403, """{"success": false, "error": "This account is disabled.", "account_disabled": true}""")
+        respond(403, """{"success": false, "error": "This account is disabled. Contact the administrator.", "account_disabled": true}""") // docs/api.md
         val e = assertThrows<ApiException> { api.files() }
         assertEquals(403, e.status)
         assertTrue(e.accountDisabled)
-        assertFalse(e.deviceRevoked)
+        assertFalse(e.deviceRevoked) // test_devices: "device_revoked" not in the answer
     }
 
     @Test fun notAvailableToApps() {
@@ -227,9 +226,11 @@ class ApiClientTest {
         val first = api.putChunk("u1", 0, data.copyOfRange(0, 4))
         assertEquals(4L, first.received)
         assertNull(first.file)
+        assertFalse(first.finished)
         val done = api.putChunk("u1", 4, data.copyOfRange(4, 8))
         assertEquals(8L, done.received)
         assertEquals("IMG_0001.jpg", done.file?.name)
+        assertTrue(done.finished)
 
         val req = request()
         assertEquals("PUT", req.method)
@@ -259,16 +260,39 @@ class ApiClientTest {
 
     @Test fun uploadStatusForResume() {
         respond(200, """{"success": true, "received": 4, "size": 8, "name": "big.bin"}""") // uploads.status()
-        assertEquals(UploadState(received = 4, size = 8, name = "big.bin"), api.uploadStatus("u1"))
+        val state = api.uploadStatus("u1")
+        assertEquals(UploadState(received = 4, size = 8, name = "big.bin"), state)
+        assertFalse(state.finished)
         assertEquals("/api/uploads/u1", request().url.encodedPath)
     }
 
-    // Behaviour announced for the pending server change: a finished upload is remembered for a few days.
-    @Test fun uploadStatusOfFinishedUpload() {
-        respond(200, """{"success": true, "received": 8, "size": 8, "file": $fileJson}""")
+    // docs/api.md §4 "Finished uploads are remembered for 7 days"; test_lost_final_reply_never_duplicates
+    @Test fun finishedUploadAfterLostReply() {
+        respond(200, """{"success": true, "received": 2345678, "size": 2345678, "name": "IMG_0001.jpg", "file": $fileJson}""")
         val state = api.uploadStatus("u1")
-        assertEquals(8L, state.received)
+        assertTrue(state.finished)
         assertEquals(18L, state.file?.id)
+    }
+
+    @Test fun repeatedFinalChunkReturnsTheSameFile() {
+        respond(200, """{"success": true, "received": 2345678, "size": 2345678, "name": "IMG_0001.jpg", "file": $fileJson}""")
+        val state = api.putChunk("u1", 0, "abcd".toByteArray()) // any offset: nothing is written
+        assertTrue(state.finished)
+        assertEquals(18L, state.file?.id)
+    }
+
+    @Test fun finishedUploadDeletedSince() {
+        respond(200, """{"success": true, "received": 6, "size": 6, "name": "IMG_1.jpg", "file": null}""")
+        val state = api.uploadStatus("u1")
+        assertTrue(state.finished) // done: don't upload again
+        assertNull(state.file)
+    }
+
+    @Test fun uploadStillFinishing() {
+        respond(200, """{"success": true, "received": 6, "size": 6, "name": "IMG_1.jpg"}""")
+        val state = api.uploadStatus("u1")
+        assertFalse(state.finished) // received == size but no "file" key: ask again shortly
+        assertEquals(6L, state.received)
     }
 
     @Test fun goneUpload() {

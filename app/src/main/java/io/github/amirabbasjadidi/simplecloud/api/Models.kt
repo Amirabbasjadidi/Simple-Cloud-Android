@@ -1,6 +1,7 @@
 package io.github.amirabbasjadidi.simplecloud.api
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 // Shapes from the server's docs/api.md. JSON keys are snake_case (see ApiClient's Json config).
 // Timestamps stay as the server sends them: created_at is UTC text, the others Unix seconds.
@@ -62,6 +63,17 @@ internal data class FolderList(val folders: List<Folder>)
 @Serializable
 data class UploadStart(val uploadId: String, val chunkSize: Long, val received: Long, val file: FileItem? = null)
 
-/** PUT a chunk or GET the status: continue from `received`; `file` is set once the upload is complete. */
+/**
+ * PUT a chunk or GET the status: continue from `received`.
+ * [finished] = the server reported the result: [file] is the stored file, or null if it was
+ * deleted since (still done). `received == size` without [finished] = still finishing; ask again.
+ * Finished uploads are remembered for 7 days (docs/api.md §4).
+ */
 @Serializable
-data class UploadState(val received: Long, val size: Long? = null, val name: String? = null, val file: FileItem? = null)
+data class UploadState(
+    val received: Long,
+    val size: Long? = null,
+    val name: String? = null,
+    val file: FileItem? = null,
+    @Transient val finished: Boolean = false,
+)

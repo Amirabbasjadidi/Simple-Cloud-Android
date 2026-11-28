@@ -82,12 +82,16 @@ class ApiClient(
      * A wrong offset throws [ApiException] with status 409 and `received` = where to continue.
      */
     fun putChunk(uploadId: String, offset: Long, bytes: ByteArray, length: Int = bytes.size): UploadState =
-        call(Request.Builder()
+        uploadState(call(Request.Builder()
             .url(url("api/uploads/$uploadId") { addQueryParameter("offset", offset.toString()) })
-            .put(bytes.toRequestBody(OCTET_STREAM, 0, length)))
+            .put(bytes.toRequestBody(OCTET_STREAM, 0, length))))
 
     /** Where to resume. 404 = the upload is gone (cancelled or abandoned): start over. */
-    fun uploadStatus(uploadId: String): UploadState = get("api/uploads/$uploadId")
+    fun uploadStatus(uploadId: String): UploadState = uploadState(get("api/uploads/$uploadId"))
+
+    // "file": null (deleted since) and no "file" key (still finishing) mean different things.
+    private fun uploadState(obj: JsonObject) =
+        json.decodeFromJsonElement(UploadState.serializer(), obj).copy(finished = "file" in obj)
 
     fun cancelUpload(uploadId: String) {
         call<JsonObject>(Request.Builder().url(url("api/uploads/$uploadId")).delete())
