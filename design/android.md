@@ -52,6 +52,8 @@ The web has a sidebar (Files, Upload, …). The app has three top-level destinat
 - Width ≥ 600dp (phones in landscape, tablets): navigation rail at the start edge (right in RTL).
 - Back from any tab returns to Files, then leaves the app. Each tab keeps its own state.
 - The selected item uses primarySoft / onPrimarySoft, like the web's `aria-current` nav link.
+- Labels scale with the system font. Above 130% the bottom bar gets 8dp extra top padding, because
+  Material 3 otherwise leaves the selected indicator touching the bar's top edge.
 
 ### System bars (edge-to-edge)
 The app draws behind the status and navigation bars (required from targetSdk 35). Bars are
