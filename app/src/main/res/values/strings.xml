@@ -10,4 +10,29 @@
     <string name="no_files_yet">هنوز فایلی نیست.</string>
     <string name="no_transfers">هیچ انتقالی در جریان نیست.</string> <!-- app-only -->
     <string name="language">زبان</string> <!-- app-only -->
+    <!-- pairing -->
+    <string name="pair_title">اتصال به سیمپل کلاد</string> <!-- app-only -->
+    <string name="pair_intro">در وب‌سایت به تنظیمات ← دستگاه‌ها ← افزودن دستگاه بروید.</string> <!-- app-only, web terms -->
+    <string name="scan_qr">اسکن کد QR</string>
+    <string name="scan_prompt">کد QR صفحهٔ «افزودن دستگاه» را در کادر قرار دهید</string> <!-- app-only -->
+    <string name="pair_manual">اسکن نمی‌شود؟ نشانی سرور و کد را وارد کنید.</string> <!-- app-only, from the web's "Can't scan?" -->
+    <string name="server">سرور</string>
+    <string name="code">کد</string>
+    <string name="connect">اتصال</string> <!-- app-only -->
+    <string name="connecting">در حال اتصال…</string> <!-- app-only -->
+    <string name="error_server_address">نشانی سرور نامعتبر است.</string> <!-- app-only -->
+    <string name="error_not_simple_cloud">در این نشانی سرور سیمپل کلاد پیدا نشد.</string> <!-- app-only -->
+    <string name="error_unreachable">سرور در دسترس نیست. گوشی باید به همان شبکهٔ سرور وصل باشد.</string> <!-- app-only -->
+    <string name="error_api_version">این نسخهٔ برنامه با این سرور سازگار نیست.</string> <!-- app-only -->
+    <string name="error_code_length">کد ۱۰ نویسه دارد، مثل ABCDE-FGHJK.</string> <!-- app-only -->
+    <string name="error_not_pairing_qr">این کد QR برای اتصال سیمپل کلاد نیست.</string> <!-- app-only -->
+    <string name="network_error">خطای شبکه</string>
+    <string name="device_signed_out">این دستگاه از حساب خارج شده است. دوباره آن را متصل کنید.</string>
+    <string name="account_disabled">این حساب غیرفعال شده است. با مدیر تماس بگیرید.</string>
+    <!-- settings: account -->
+    <string name="username">نام کاربری</string>
+    <string name="disconnect">قطع اتصال</string> <!-- app-only -->
+    <string name="disconnect_title">اتصال به این سرور قطع شود؟</string> <!-- app-only -->
+    <string name="disconnect_text">این گوشی سرور را فراموش می‌کند. دستگاه را در وب‌سایت هم (تنظیمات ← دستگاه‌ها) از حساب خارج کنید.</string> <!-- app-only -->
+    <string name="cancel">انصراف</string>
 </resources>

@@ -14,6 +14,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.amirabbasjadidi.simplecloud.R
+import io.github.amirabbasjadidi.simplecloud.auth.Account
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -23,12 +28,24 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.amirabbasjadidi.simplecloud.ui.theme.Dimens
 
-/** A top-level tab: title bar, optional bottom bar, content padded clear of both and of the system bars. */
+/**
+ * A top-level tab: title bar, optional bottom bar, content padded clear of both and of the system bars.
+ * While the server says the account is disabled, a notice sits under the title on every tab.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TabScreen(title: String, bottomBar: @Composable () -> Unit, content: @Composable (PaddingValues) -> Unit) {
+    val disabled by Account.disabled.collectAsStateWithLifecycle()
     Scaffold(
-        topBar = { TopAppBar(title = { Text(title, Modifier.semantics { heading() }) }) },
+        topBar = {
+            Column {
+                TopAppBar(title = { Text(title, Modifier.semantics { heading() }) })
+                if (disabled) {
+                    ErrorAlert(stringResource(R.string.account_disabled),
+                        Modifier.padding(horizontal = Dimens.space4).padding(bottom = Dimens.space2))
+                }
+            }
+        },
         bottomBar = bottomBar,
         content = content,
     )
