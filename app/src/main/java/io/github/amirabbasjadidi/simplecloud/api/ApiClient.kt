@@ -1,0 +1,145 @@
+package io.github.amirabbasjadidi.simplecloud.api
+
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNamingStrategy
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.serializer
+import okhttp3.HttpUrl
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+import java.util.concurrent.TimeUnit
+
+/**
+ * A non-2xx answer from the server: `{"success": false, "error": "<English message>", …}`.
+ * Network failures are plain IOExceptions instead (retry later); this one means the server said no.
+ */
+class ApiException(
+    val status: Int,
+    message: String,
+    /** 401: the user signed this device out on the website. Clear the token and pair again. */
+    val deviceRevoked: Boolean = false,
+    /** 403: the account is disabled. Keep the token; tell the user to contact the admin. */
+    val accountDisabled: Boolean = false,
+    /** 409 on a chunk: the server already has this many bytes; continue from here. */
+    val received: Long? = null,
+) : Exception(message)
+
+/**
+ * The Simple Cloud HTTP API (server repo: docs/api.md). Blocking calls: run them off the main thread.
+ * [baseUrl] is the server root, e.g. http://cloud.lan/ ; [token] is null only for the calls made
+ * before pairing.
+ */
+class ApiClient(
+    private val baseUrl: HttpUrl,
+    private val token: String? = null,
+    private val http: OkHttpClient = defaultHttp,
+) {
+    // ---- pairing (no token)
+
+    fun version(): VersionInfo = get("api/version")
+
+    fun pair(code: String, deviceName: String, appVersion: String): Pairing =
+        post("api/devices/pair", buildJsonObject {
+            put("code", code); put("name", deviceName); put("platform", "android"); put("app_version", appVersion)
+        })
+
+    /** The server's translation catalog, English message → [lang] ("fa"); "en" gives an empty map. */
+    fun translations(lang: String): Map<String, String> = get("api/i18n/$lang")
+
+    // ---- account and browsing
+
+    fun me(): Me = get("api/me")
+
+    /** One folder (null = root), or a search across all folders when [query] is set. */
+    fun files(folderId: Long? = null, query: String? = null, sort: String = "date", order: String? = null): Listing =
+        get("api/files") {
+            if (query.isNullOrBlank()) addQueryParameter("folder", folderId?.toString() ?: "root")
+            else addQueryParameter("q", query)
+            addQueryParameter("sort", sort)
+            if (order != null) addQueryParameter("order", order)
+        }
+
+    fun folders(): List<Folder> = get<FolderList>("api/folders").folders
+
+    // ---- chunked, resumable uploads
+
+    fun startUpload(name: String, size: Long, folderId: Long?): UploadStart =
+        post("api/uploads", buildJsonObject { put("name", name); put("size", size); put("folder_id", folderId) })
+
+    /**
+     * Sends `bytes[0 until length]` at [offset]. Returns the new `received` (and `file` when complete).
+     * A wrong offset throws [ApiException] with status 409 and `received` = where to continue.
+     */
+    fun putChunk(uploadId: String, offset: Long, bytes: ByteArray, length: Int = bytes.size): UploadState =
+        call(Request.Builder()
+            .url(url("api/uploads/$uploadId") { addQueryParameter("offset", offset.toString()) })
+            .put(bytes.toRequestBody(OCTET_STREAM, 0, length)))
+
+    /** Where to resume. 404 = the upload is gone (cancelled or abandoned): start over. */
+    fun uploadStatus(uploadId: String): UploadState = get("api/uploads/$uploadId")
+
+    fun cancelUpload(uploadId: String) {
+        call<JsonObject>(Request.Builder().url(url("api/uploads/$uploadId")).delete())
+    }
+
+    // ---- plumbing
+
+    private fun url(path: String, query: HttpUrl.Builder.() -> Unit = {}): HttpUrl =
+        baseUrl.newBuilder().addPathSegments(path).apply(query).build()
+
+    private inline fun <reified T> get(path: String, noinline query: HttpUrl.Builder.() -> Unit = {}): T =
+        call(Request.Builder().url(url(path, query)).get())
+
+    private inline fun <reified T> post(path: String, body: JsonObject): T =
+        call(Request.Builder().url(url(path)).post(body.toString().toRequestBody(JSON)))
+
+    private inline fun <reified T> call(request: Request.Builder): T {
+        if (token != null) request.header("Authorization", "Bearer $token")
+        http.newCall(request.build()).execute().use { response ->
+            val text = response.body.string()
+            if (!response.isSuccessful) throw error(response, text)
+            return json.decodeFromString(serializer<T>(), text)
+        }
+    }
+
+    private fun error(response: Response, text: String): ApiException {
+        // Some errors (e.g. a plain 404 on a download URL) are HTML, not JSON.
+        val obj = runCatching { json.parseToJsonElement(text).jsonObject }.getOrNull()
+        fun field(name: String) = obj?.get(name)?.jsonPrimitive
+        return ApiException(
+            status = response.code,
+            message = field("error")?.contentOrNull ?: "HTTP ${response.code}",
+            deviceRevoked = field("device_revoked")?.booleanOrNull == true,
+            accountDisabled = field("account_disabled")?.booleanOrNull == true,
+            received = field("received")?.longOrNull,
+        )
+    }
+
+    companion object {
+        @OptIn(ExperimentalSerializationApi::class)
+        internal val json = Json {
+            ignoreUnknownKeys = true // the server may add fields
+            namingStrategy = JsonNamingStrategy.SnakeCase
+        }
+        private val JSON = "application/json".toMediaType()
+        private val OCTET_STREAM = "application/octet-stream".toMediaType()
+
+        private val defaultHttp = OkHttpClient.Builder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(60, TimeUnit.SECONDS)  // the server writes a whole chunk before answering
+            .writeTimeout(60, TimeUnit.SECONDS)
+            .build()
+
+    }
+}

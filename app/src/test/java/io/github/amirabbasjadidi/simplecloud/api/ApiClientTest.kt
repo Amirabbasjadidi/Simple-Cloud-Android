@@ -1,0 +1,294 @@
+package io.github.amirabbasjadidi.simplecloud.api
+
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
+import org.junit.After
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Before
+import org.junit.Test
+
+/**
+ * Responses are copied from the server repo's docs/api.md and tests (test_devices.py,
+ * test_uploads.py); comments say which. Requests are checked against what the server expects.
+ */
+class ApiClientTest {
+    private val server = MockWebServer()
+    private lateinit var api: ApiClient
+
+    @Before fun setUp() {
+        server.start()
+        api = ApiClient(server.url("/"), token = "tok-123")
+    }
+
+    @After fun tearDown() = server.close()
+
+    private fun respond(code: Int, body: String) =
+        server.enqueue(MockResponse.Builder().code(code).addHeader("Content-Type", "application/json").body(body).build())
+
+    private fun request(): RecordedRequest = server.takeRequest()
+
+    private inline fun <reified T : Throwable> assertThrows(block: () -> Unit): T {
+        try {
+            block()
+        } catch (e: Throwable) {
+            if (e is T) return e
+            throw e
+        }
+        fail("expected ${T::class.simpleName}")
+        throw AssertionError()
+    }
+
+    // ---- pairing
+
+    @Test fun version() {
+        respond(200, """{"name": "Simple Cloud", "api": 1}""") // docs/api.md, test_pair_and_use_file_api
+        assertEquals(VersionInfo("Simple Cloud", 1), ApiClient(server.url("/")).version())
+        val req = request()
+        assertEquals("/api/version", req.url.encodedPath)
+        assertNull(req.headers["Authorization"]) // no token before pairing
+    }
+
+    @Test fun pairSendsCodeAndDeviceAndParsesToken() {
+        respond(200, """{"success": true, "token": "…", "api": 1,
+             "device": {"id": 7, "name": "Pixel 8"},
+             "user": {"username": "amir", "is_admin": false}}""") // docs/api.md
+        val pairing = ApiClient(server.url("/")).pair("ABCDE-FGHJK", "Pixel 8", "0.1.0")
+        assertEquals("…", pairing.token)
+        assertEquals(Device(7, "Pixel 8"), pairing.device)
+        assertEquals(User("amir", isAdmin = false), pairing.user)
+
+        val req = request()
+        assertEquals("POST", req.method)
+        assertEquals("/api/devices/pair", req.url.encodedPath)
+        assertTrue(req.headers["Content-Type"]!!.startsWith("application/json"))
+        assertEquals(
+            """{"code":"ABCDE-FGHJK","name":"Pixel 8","platform":"android","app_version":"0.1.0"}""",
+            req.body!!.utf8(),
+        )
+    }
+
+    @Test fun invalidPairingCode() {
+        respond(400, """{"success": false, "error": "This pairing code is invalid or has expired."}""") // docs/api.md
+        val e = assertThrows<ApiException> { ApiClient(server.url("/")).pair("x", "Pixel 8", "0.1.0") }
+        assertEquals(400, e.status)
+        assertEquals("This pairing code is invalid or has expired.", e.message)
+        assertFalse(e.deviceRevoked)
+    }
+
+    @Test fun translations() {
+        respond(200, """{"This pairing code is invalid or has expired.": "این کد نامعتبر است یا منقضی شده."}""")
+        val fa = api.translations("fa")
+        assertEquals("این کد نامعتبر است یا منقضی شده.", fa["This pairing code is invalid or has expired."])
+        assertEquals("/api/i18n/fa", request().url.encodedPath)
+
+        respond(200, "{}") // test_translations_for_apps: en -> {}
+        assertEquals(emptyMap<String, String>(), api.translations("en"))
+    }
+
+    // ---- auth
+
+    @Test fun meSendsBearerToken() {
+        respond(200, """{"username": "amir", "is_admin": false, "api": 1,
+             "usage": {"used": 123456, "reserved": 0, "quota": 21474836480},
+             "device": {"id": 7, "name": "Pixel 8"}}""") // docs/api.md
+        val me = api.me()
+        assertEquals("amir", me.username)
+        assertEquals(Usage(used = 123456, reserved = 0, quota = 21474836480), me.usage)
+        assertEquals(Device(7, "Pixel 8"), me.device)
+        assertEquals("Bearer tok-123", request().headers["Authorization"])
+    }
+
+    @Test fun unlimitedQuotaIsNull() {
+        respond(200, """{"username": "amir", "is_admin": true, "api": 1, "usage": {"used": 5, "reserved": 0, "quota": null}}""")
+        assertNull(api.me().usage.quota)
+    }
+
+    @Test fun revokedDevice() {
+        respond(401, """{"success": false, "error": "This device was signed out. Pair it again.", "device_revoked": true}""") // docs/api.md
+        val e = assertThrows<ApiException> { api.files() }
+        assertEquals(401, e.status)
+        assertTrue(e.deviceRevoked)
+        assertFalse(e.accountDisabled)
+    }
+
+    // Shape announced for the pending server change (403 + account_disabled); message text not final yet.
+    @Test fun disabledAccount() {
+        respond(403, """{"success": false, "error": "This account is disabled.", "account_disabled": true}""")
+        val e = assertThrows<ApiException> { api.files() }
+        assertEquals(403, e.status)
+        assertTrue(e.accountDisabled)
+        assertFalse(e.deviceRevoked)
+    }
+
+    @Test fun notAvailableToApps() {
+        respond(403, """{"success": false, "error": "Not available to apps."}""") // docs/api.md
+        val e = assertThrows<ApiException> { api.me() }
+        assertEquals(403, e.status)
+        assertFalse(e.accountDisabled)
+    }
+
+    @Test fun nonJsonErrorBody() {
+        server.enqueue(MockResponse.Builder().code(404).addHeader("Content-Type", "text/html")
+            .body("<!doctype html><title>404 Not Found</title>").build()) // Flask abort(404)
+        val e = assertThrows<ApiException> { api.files(folderId = 99) }
+        assertEquals(404, e.status)
+        assertEquals("HTTP 404", e.message)
+    }
+
+    // ---- browsing
+
+    private val fileJson = """{
+       "id": 18, "name": "IMG_0001.jpg", "size": 2345678, "mime_type": "image/jpeg",
+       "created_at": "2026-11-28 09:12:00", "folder_id": 3,
+       "preview_kind": "image",
+       "download_url": "/files/18/download", "preview_url": "/files/18/preview",
+       "thumb": null, "thumb_url": "/files/18/thumb",
+       "uploaded_by": null, "via_link": false}""" // docs/api.md
+
+    @Test fun folderListing() {
+        respond(200, """{"folder": {"id": 3, "name": "Photos", "parent_id": null, "created_at": "2026-11-20 10:00:00"},
+             "breadcrumbs": [{"id": 3, "name": "Photos"}],
+             "search": false,
+             "folders": [{"id": 4, "name": "2026", "parent_id": 3, "created_at": "…"}],
+             "files": [$fileJson]}""") // docs/api.md
+        val listing = api.files(folderId = 3, sort = "name", order = "asc")
+
+        assertEquals(Folder(3, "Photos", null, "2026-11-20 10:00:00"), listing.folder)
+        assertEquals(listOf(Crumb(3, "Photos")), listing.breadcrumbs)
+        assertEquals(listOf(Folder(4, "2026", 3, "…")), listing.folders)
+        val file = listing.files.single()
+        assertEquals(18L, file.id)
+        assertEquals("image/jpeg", file.mimeType)
+        assertEquals("image", file.previewKind)
+        assertEquals("/files/18/preview", file.previewUrl)
+        assertNull(file.thumb)
+        assertFalse(file.viaLink)
+
+        val url = request().url
+        assertEquals("/api/files", url.encodedPath)
+        assertEquals("3", url.queryParameter("folder"))
+        assertEquals("name", url.queryParameter("sort"))
+        assertEquals("asc", url.queryParameter("order"))
+    }
+
+    @Test fun rootListingAndSearch() {
+        respond(200, """{"folder": null, "breadcrumbs": [], "search": false, "folders": [], "files": []}""")
+        assertNull(api.files().folder)
+        val root = request().url
+        assertEquals("root", root.queryParameter("folder"))
+        assertNull(root.queryParameter("order")) // server default: desc for date
+
+        respond(200, """{"folder": null, "breadcrumbs": [], "search": true, "folders": [], "files": [$fileJson]}""")
+        assertTrue(api.files(folderId = 3, query = "گزارش").search)
+        val search = request().url
+        assertEquals("گزارش", search.queryParameter("q"))
+        assertNull(search.queryParameter("folder")) // q searches all folders
+    }
+
+    @Test fun ignoresUnknownFields() {
+        respond(200, """{"folders": [{"id": 1, "name": "A", "parent_id": null, "created_at": "x", "color": "red"}], "extra": 1}""")
+        assertEquals(listOf(Folder(1, "A", null, "x")), api.folders())
+    }
+
+    // ---- uploads
+
+    @Test fun startUpload() {
+        respond(200, """{"success": true, "upload_id": "u1", "chunk_size": 8388608, "received": 0}""") // docs/api.md
+        val start = api.startUpload("گزارش.txt", 19, folderId = 3)
+        assertEquals(UploadStart("u1", 8388608, 0), start)
+        val req = request()
+        assertEquals("/api/uploads", req.url.encodedPath)
+        assertEquals("""{"name":"گزارش.txt","size":19,"folder_id":3}""", req.body!!.utf8())
+    }
+
+    @Test fun startUploadToRootSendsNullFolder() {
+        respond(200, """{"success": true, "upload_id": "u1", "chunk_size": 4, "received": 0}""")
+        api.startUpload("a.bin", 8, folderId = null)
+        assertEquals("""{"name":"a.bin","size":8,"folder_id":null}""", request().body!!.utf8())
+    }
+
+    @Test fun emptyFileCompletesOnStart() {
+        respond(200, """{"success": true, "upload_id": "u0", "chunk_size": 4, "received": 0, "file": $fileJson}""") // test_empty_file_completes_immediately
+        assertEquals(18L, api.startUpload("empty.txt", 0, null).file?.id)
+    }
+
+    @Test fun putChunksUntilComplete() {
+        // test_chunked_upload_roundtrip / test_resume_after_interruption with chunk_size 4
+        respond(200, """{"success": true, "received": 4}""")
+        respond(200, """{"success": true, "received": 8, "file": $fileJson}""")
+        val data = "abcdefgh".toByteArray()
+
+        val first = api.putChunk("u1", 0, data.copyOfRange(0, 4))
+        assertEquals(4L, first.received)
+        assertNull(first.file)
+        val done = api.putChunk("u1", 4, data.copyOfRange(4, 8))
+        assertEquals(8L, done.received)
+        assertEquals("IMG_0001.jpg", done.file?.name)
+
+        val req = request()
+        assertEquals("PUT", req.method)
+        assertEquals("/api/uploads/u1", req.url.encodedPath)
+        assertEquals("0", req.url.queryParameter("offset"))
+        assertEquals("application/octet-stream", req.headers["Content-Type"])
+        assertEquals("4", req.headers["Content-Length"]) // the server requires Content-Length
+        assertArrayEquals("abcd".toByteArray(), req.body!!.toByteArray())
+        assertEquals("4", request().url.queryParameter("offset"))
+    }
+
+    @Test fun putChunkSendsOnlyLengthBytes() {
+        respond(200, """{"success": true, "received": 3}""")
+        val buffer = "xyz-unused".toByteArray() // a reused read buffer, partly filled
+        api.putChunk("u1", 0, buffer, length = 3)
+        val req = request()
+        assertEquals("3", req.headers["Content-Length"])
+        assertArrayEquals("xyz".toByteArray(), req.body!!.toByteArray())
+    }
+
+    @Test fun wrongOffsetTellsWhereToContinue() {
+        respond(409, """{"success": false, "error": "Unexpected offset.", "received": 4}""") // docs/api.md, test_resume_after_interruption
+        val e = assertThrows<ApiException> { api.putChunk("u1", 0, "abcd".toByteArray()) }
+        assertEquals(409, e.status)
+        assertEquals(4L, e.received)
+    }
+
+    @Test fun uploadStatusForResume() {
+        respond(200, """{"success": true, "received": 4, "size": 8, "name": "big.bin"}""") // uploads.status()
+        assertEquals(UploadState(received = 4, size = 8, name = "big.bin"), api.uploadStatus("u1"))
+        assertEquals("/api/uploads/u1", request().url.encodedPath)
+    }
+
+    // Behaviour announced for the pending server change: a finished upload is remembered for a few days.
+    @Test fun uploadStatusOfFinishedUpload() {
+        respond(200, """{"success": true, "received": 8, "size": 8, "file": $fileJson}""")
+        val state = api.uploadStatus("u1")
+        assertEquals(8L, state.received)
+        assertEquals(18L, state.file?.id)
+    }
+
+    @Test fun goneUpload() {
+        respond(404, """{"success": false, "error": "Upload not found."}""") // uploads._owned_upload
+        val e = assertThrows<ApiException> { api.uploadStatus("gone") }
+        assertEquals(404, e.status)
+        assertNull(e.received)
+    }
+
+    @Test fun overQuota() {
+        respond(507, """{"success": false, "error": "Not enough storage space: this would exceed your quota."}""") // test_quota_enforced_and_reserved
+        val e = assertThrows<ApiException> { api.startUpload("big.bin", 11, null) }
+        assertEquals(507, e.status)
+    }
+
+    @Test fun cancelUpload() {
+        respond(200, """{"success": true}""")
+        api.cancelUpload("u1")
+        val req = request()
+        assertEquals("DELETE", req.method)
+        assertEquals("/api/uploads/u1", req.url.encodedPath)
+    }
+}
