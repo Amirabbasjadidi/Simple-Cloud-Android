@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only what the system draws before Compose starts (window and launcher). Tokens: ui/theme/Color.kt. -->
+<resources>
+    <color name="bg">#F8FAFC</color>
+    <color name="primary">#2563EB</color>
+</resources>

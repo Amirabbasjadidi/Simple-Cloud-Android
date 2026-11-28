@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Persian is the default UI language. Terms shared with the website are copied exactly from the
+     server's simplecloud/translations/fa.json; app-only strings are marked "app-only". -->
+<resources>
+    <string name="app_name">سیمپل کلاد</string>
+    <string name="my_files">فایل‌های من</string>
+    <string name="nav_files">فایل‌ها</string>
+    <string name="nav_transfers">انتقال‌ها</string> <!-- app-only -->
+    <string name="nav_settings">تنظیمات</string>
+    <string name="no_files_yet">هنوز فایلی نیست.</string>
+    <string name="no_transfers">هیچ انتقالی در جریان نیست.</string> <!-- app-only -->
+    <string name="language">زبان</string> <!-- app-only -->
+</resources>
