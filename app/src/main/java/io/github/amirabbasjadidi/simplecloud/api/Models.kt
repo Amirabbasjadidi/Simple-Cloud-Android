@@ -1,0 +1,67 @@
+package io.github.amirabbasjadidi.simplecloud.api
+
+import kotlinx.serialization.Serializable
+
+// Shapes from the server's docs/api.md. JSON keys are snake_case (see ApiClient's Json config).
+// Timestamps stay as the server sends them: created_at is UTC text, the others Unix seconds.
+
+@Serializable
+data class VersionInfo(val name: String, val api: Int)
+
+@Serializable
+data class Device(val id: Long, val name: String)
+
+@Serializable
+data class User(val username: String, val isAdmin: Boolean)
+
+@Serializable
+data class Pairing(val token: String, val api: Int, val device: Device, val user: User)
+
+@Serializable
+data class Usage(val used: Long, val reserved: Long, val quota: Long? = null) // quota null = unlimited
+
+@Serializable
+data class Me(val username: String, val isAdmin: Boolean, val api: Int, val usage: Usage, val device: Device? = null)
+
+@Serializable
+data class Folder(val id: Long, val name: String, val parentId: Long? = null, val createdAt: String)
+
+@Serializable
+data class Crumb(val id: Long, val name: String)
+
+@Serializable
+data class FileItem(
+    val id: Long,
+    val name: String,
+    val size: Long,
+    val mimeType: String,
+    val createdAt: String,
+    val folderId: Long? = null,
+    val previewKind: String? = null, // image | video | audio | pdf | text | null = download only
+    val downloadUrl: String,
+    val previewUrl: String,
+    val thumb: String? = null, // ready | none | missing | null
+    val thumbUrl: String,
+    val uploadedBy: String? = null,
+    val viaLink: Boolean = false,
+)
+
+@Serializable
+data class Listing(
+    val folder: Folder? = null, // null at the root
+    val breadcrumbs: List<Crumb> = emptyList(),
+    val search: Boolean = false,
+    val folders: List<Folder> = emptyList(),
+    val files: List<FileItem> = emptyList(),
+)
+
+@Serializable
+internal data class FolderList(val folders: List<Folder>)
+
+/** POST /api/uploads. A 0-byte file is complete at once: `file` is set. */
+@Serializable
+data class UploadStart(val uploadId: String, val chunkSize: Long, val received: Long, val file: FileItem? = null)
+
+/** PUT a chunk or GET the status: continue from `received`; `file` is set once the upload is complete. */
+@Serializable
+data class UploadState(val received: Long, val size: Long? = null, val name: String? = null, val file: FileItem? = null)
