@@ -15,6 +15,7 @@ import io.github.amirabbasjadidi.simplecloud.api.FileItem
 import io.github.amirabbasjadidi.simplecloud.api.Listing
 import io.github.amirabbasjadidi.simplecloud.api.ServerText
 import io.github.amirabbasjadidi.simplecloud.auth.Account
+import io.github.amirabbasjadidi.simplecloud.upload.UploadWorker
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -64,6 +65,9 @@ class FolderModel(app: Application, private val folderId: Long?) : AndroidViewMo
 
     init {
         load()
+        viewModelScope.launch {
+            UploadWorker.finished.collect { folder -> if (folder == folderId || query.isNotBlank()) load() }
+        }
     }
 
     fun load(debounceMs: Long = 0) {

@@ -30,9 +30,18 @@ around it on your own machine only:
   `~/.gradle/init.d/google-mirror.init.gradle.kts`:
   ```kotlin
   val googleMirror = "https://maven.aliyun.com/repository/google"
+  fun org.gradle.api.artifacts.dsl.RepositoryHandler.googleMirror() = maven {
+      url = uri(googleMirror)
+      content { // only Google's groups: the mirror can answer 502 for others (e.g. KSP)
+          includeGroupAndSubgroups("androidx")
+          includeGroupAndSubgroups("com.android")
+          includeGroupAndSubgroups("com.google.android")
+          includeGroupAndSubgroups("com.google.testing.platform")
+      }
+  }
   beforeSettings {
-      pluginManagement.repositories { maven { url = uri(googleMirror) } }
-      dependencyResolutionManagement.repositories { maven { url = uri(googleMirror) } }
+      pluginManagement.repositories { googleMirror() }
+      dependencyResolutionManagement.repositories { googleMirror() }
   }
   ```
 - **sdkmanager:** set `SDK_TEST_BASE_URL=https://mirrors.cloud.tencent.com/AndroidSDK/` before

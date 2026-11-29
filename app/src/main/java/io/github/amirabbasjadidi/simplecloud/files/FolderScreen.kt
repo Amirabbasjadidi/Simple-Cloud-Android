@@ -1,6 +1,13 @@
 package io.github.amirabbasjadidi.simplecloud.files
 
+import android.Manifest
 import android.app.Application
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.core.content.ContextCompat
+import io.github.amirabbasjadidi.simplecloud.upload.UploadQueue
+import kotlinx.coroutines.launch
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -53,6 +60,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -108,6 +116,23 @@ fun FolderScreen(
             super.createIntent(context, input).setType(saving?.mimeType ?: "application/octet-stream")
     }) { uri -> saving?.let { file -> if (uri != null) model.save(file, uri) }; saving = null }
 
+    // Upload: pick files (persistent read access), queue them for this folder; ask once for notifications (13+)
+    // so the progress notification shows.
+    val scope = rememberCoroutineScope()
+    val resources = LocalResources.current
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) scope.launch {
+            val n = UploadQueue.addPicked(context, uris, folderId, folderName)
+            snackbar.showSnackbar(resources.getQuantityString(R.plurals.files_queued, n, n))
+        }
+    }
+    val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { picker.launch(arrayOf("*/*")) }
+    val pickFiles = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) notifications.launch(Manifest.permission.POST_NOTIFICATIONS) else picker.launch(arrayOf("*/*"))
+    }
+
     val noApp = stringResource(R.string.no_app_for_file)
     LaunchedEffect(model.event) {
         when (val e = model.event) {
@@ -125,6 +150,7 @@ fun FolderScreen(
             if (onBack != null) IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
         },
         actions = {
+            IconButton(onClick = pickFiles) { Icon(painterResource(R.drawable.ic_upload), stringResource(R.string.upload)) }
             IconButton(onClick = { searching = !searching; if (!searching) model.search("") }) {
                 Icon(painterResource(if (searching) R.drawable.ic_x else R.drawable.ic_search),
                     stringResource(if (searching) R.string.close else R.string.search))
@@ -163,7 +189,7 @@ fun FolderScreen(
             } else {
                 state.listing?.breadcrumbs?.takeIf { it.isNotEmpty() }?.let { Breadcrumbs(it, onCrumb) }
             }
-            Content(model, onOpenFolder, onViewImage, onSave = { file -> saving = file; saveLauncher.launch(file.name) })
+            Content(model, onOpenFolder, onViewImage, onSave = { file -> saving = file; saveLauncher.launch(file.name) }, onUpload = pickFiles)
         }
     }
 
@@ -186,7 +212,13 @@ fun FolderScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Content(model: FolderModel, onOpenFolder: (Folder) -> Unit, onViewImage: (FileItem) -> Unit, onSave: (FileItem) -> Unit) {
+private fun Content(
+    model: FolderModel,
+    onOpenFolder: (Folder) -> Unit,
+    onViewImage: (FileItem) -> Unit,
+    onSave: (FileItem) -> Unit,
+    onUpload: () -> Unit,
+) {
     val state = model.state
     val listing = state.listing
     when {
@@ -215,7 +247,13 @@ private fun Content(model: FolderModel, onOpenFolder: (Folder) -> Unit, onViewIm
                     item {
                         EmptyState(if (search) R.drawable.ic_search else R.drawable.ic_folder,
                             stringResource(if (search) R.string.no_results else R.string.folder_empty),
-                            PaddingValues(top = Dimens.space7))
+                            PaddingValues(top = Dimens.space7),
+                            action = if (search) null else ({
+                                AppButton(onClick = onUpload) {
+                                    Icon(painterResource(R.drawable.ic_upload), null, Modifier.size(20.dp))
+                                    Text(stringResource(R.string.upload_files), Modifier.padding(start = Dimens.space2))
+                                }
+                            }))
                     }
                 }
             } else {

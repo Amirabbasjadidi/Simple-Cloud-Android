@@ -69,7 +69,7 @@ fun TabScreen(
 
 /** Centered icon + message, like the web's empty listing. The icon is decorative: the text says it all. */
 @Composable
-fun EmptyState(@DrawableRes icon: Int, text: String, padding: PaddingValues) {
+fun EmptyState(@DrawableRes icon: Int, text: String, padding: PaddingValues, action: (@Composable () -> Unit)? = null) {
     Column(
         Modifier.fillMaxSize().padding(padding).padding(Dimens.space4),
         verticalArrangement = Arrangement.spacedBy(Dimens.space3, Alignment.CenterVertically),
@@ -79,5 +79,6 @@ fun EmptyState(@DrawableRes icon: Int, text: String, padding: PaddingValues) {
             tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center)
+        action?.invoke() // the web's empty states offer the next step (e.g. "Upload files")
     }
 }
