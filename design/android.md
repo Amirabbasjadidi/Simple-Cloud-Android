@@ -148,7 +148,9 @@ empty trash shows the trash icon, «سطل زباله خالی است.» and «�
 
 ### Uploads (Transfers tab, app-only)
 - Files tab: an upload button in the top bar, and «بارگذاری فایل‌ها» on empty folders (the web's
-  empty-state action). The system picker; files go to the folder being viewed. A snackbar confirms.
+  empty-state action). The system picker, then a dialog «بارگذاری فایل‌ها» with «پوشهٔ مقصد» as the
+  same radio list of folder paths as move (the folder being viewed preselected, like the web's upload
+  page opened from a folder) and «بارگذاری». A snackbar confirms.
 - Transfers: one row per file, newest first: kind icon, name, «بارگذاری در «پوشه»» · size, a progress
   bar once bytes move, and the state in the web's words («در انتظار», «مشکل در اتصال، تلاش دوباره…»,
   «بارگذاری شد» in `success`, server errors in `danger`). Actions: cancel while unfinished; try again

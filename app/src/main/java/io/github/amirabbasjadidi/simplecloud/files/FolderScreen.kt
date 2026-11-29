@@ -138,15 +138,12 @@ fun FolderScreen(
     val selecting = model.selected.isNotEmpty()
     BackHandler(selecting) { model.clearSelection() }
 
-    // Upload: pick files (persistent read access), queue them for this folder; ask once for notifications (13+)
-    // so the progress notification shows.
+    // Upload: pick files (persistent read access), then the destination folder (this one preselected, like
+    // the web's upload page opened from a folder); ask once for notifications (13+) so the progress notification shows.
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty()) scope.launch {
-            val n = UploadQueue.addPicked(context, uris, folderId, folderName)
-            snackbar.showSnackbar(resources.getQuantityString(R.plurals.files_queued, n, n))
-        }
+        if (uris.isNotEmpty()) dialog = Dialog.UploadTo(uris)
     }
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { picker.launch(arrayOf("*/*")) }
     val pickFiles = {
@@ -265,6 +262,14 @@ fun FolderScreen(
         }
         is Dialog.Move -> MoveDialog(d.targets, onDismiss = close) { to ->
             model.change(R.string.moved) { api -> d.targets.forEach { if (it.isFolder) api.moveFolder(it.id, to) else api.moveFile(it.id, to) } }
+        }
+        is Dialog.UploadTo -> FolderPickerDialog(
+            title = stringResource(R.string.upload_files), confirm = stringResource(R.string.upload),
+            initial = folderId, onDismiss = close,
+        ) { to ->
+            val n = UploadQueue.addPicked(context, d.uris, to.id, to.id?.let { to.path })
+            scope.launch { snackbar.showSnackbar(resources.getQuantityString(R.plurals.files_queued, n, n)) }
+            null
         }
         is Dialog.DeleteSelected -> ConfirmDialog(
             title = stringResource(R.string.delete_selected_title), text = stringResource(R.string.delete_selected_text),
@@ -404,6 +409,7 @@ sealed interface Dialog {
     data object NewFolder : Dialog
     data class Rename(val target: Target) : Dialog
     data class Move(val targets: List<Target>) : Dialog
+    data class UploadTo(val uris: List<Uri>) : Dialog // files picked for upload, waiting for their folder
     data class DeleteSelected(val files: List<FileItem>, val folders: List<Long>) : Dialog // asked only when folders are in it
     data class DeleteFolder(val target: Target) : Dialog // files go to the trash without asking; folders ask
 }
