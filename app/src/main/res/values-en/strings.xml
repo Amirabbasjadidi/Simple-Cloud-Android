@@ -90,4 +90,13 @@
         <item quantity="one">%d file in the queue</item>
         <item quantity="other">%d files in the queue</item>
     </plurals>
+    <!-- share target -->
+    <string name="share_title">Upload to Simple Cloud</string>
+    <string name="choose_folder">Destination folder</string>
+    <string name="preparing">Preparing…</string>
+    <string name="only_files">Only files can be uploaded; this share has none.</string>
+    <plurals name="shared_files">
+        <item quantity="one">%d file</item>
+        <item quantity="other">%d files</item>
+    </plurals>
 </resources>

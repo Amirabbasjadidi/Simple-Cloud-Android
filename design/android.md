@@ -121,6 +121,13 @@ Status-bar icons are white while it is open. If camera access is denied: a messa
 - One ongoing notification («صف بارگذاری» channel, low importance) with the current file and how many
   are left; notification permission is asked the first time files are picked (Android 13+).
 
+### Share target (app-only)
+"Share → Simple Cloud" from any app opens «بارگذاری در سیمپل کلاد»: a close button (back to the app
+that shared), the shared file names, «پوشهٔ مقصد» as a radio list of folder paths («عکس‌ها / ۲۰۲۶»,
+the last folder used preselected), and a full-width primary «بارگذاری». The files are copied into
+the app first (the share's permission ends with the screen), with a progress bar, then queued; a toast
+confirms. A share without files shows an error alert. Not paired yet: pairing first, then this screen.
+
 ### Launcher icon
 The web's `cloud` icon (its brand mark) in white on `primary`, as an adaptive icon with a monochrome
 layer for themed icons.
