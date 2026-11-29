@@ -70,6 +70,22 @@
     <string name="saved">Saved.</string>
     <string name="download_failed">The download failed.</string>
     <string name="no_app_for_file">No app on this phone can open this file.</string>
+    <!-- folders, rename, move -->
+    <string name="more_actions">More actions</string>
+    <string name="new_folder">New folder</string>
+    <string name="folder_name">Folder name</string>
+    <string name="create">Create</string>
+    <string name="folder_created">Folder created.</string>
+    <string name="rename">Rename</string>
+    <string name="rename_file">Rename file</string>
+    <string name="rename_folder">Rename folder</string>
+    <string name="new_name">New name</string>
+    <string name="file_renamed">File renamed.</string>
+    <string name="folder_renamed">Folder renamed.</string>
+    <string name="move">Move</string>
+    <string name="move_title">Move “⁨%1$s⁩”</string>
+    <string name="moved">Moved.</string>
+    <string name="folder">Folder</string>
     <!-- uploads -->
     <string name="upload">Upload</string>
     <string name="upload_files">Upload files</string>

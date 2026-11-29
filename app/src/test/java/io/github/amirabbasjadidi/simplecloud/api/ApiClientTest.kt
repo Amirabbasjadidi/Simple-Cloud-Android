@@ -217,6 +217,18 @@ class ApiClientTest {
         assertEquals(409, assertThrows<ApiException> { api.createFolder("Camera", null) }.status)
     }
 
+    @Test fun moveToRootSendsNull() {
+        respond(200, """{"success": true}""") // files.update_folder
+        api.moveFolder(4, null)
+        val req = request()
+        assertEquals("PATCH", req.method)
+        assertEquals("/api/folders/4", req.url.encodedPath)
+        assertEquals("""{"parent_id":null}""", req.body!!.utf8()) // the key must be there: null = root
+        respond(200, """{"success": true, "file": $fileJson}""") // files.update_file
+        api.renameFile(18, "گزارش.pdf")
+        assertEquals("""{"name":"گزارش.pdf"}""", request().body!!.utf8())
+    }
+
     @Test fun ignoresUnknownFields() {
         respond(200, """{"folders": [{"id": 1, "name": "A", "parent_id": null, "created_at": "x", "color": "red"}], "extra": 1}""")
         assertEquals(listOf(Folder(1, "A", null, "x")), api.folders())

@@ -106,6 +106,18 @@ Status-bar icons are white while it is open. If camera access is denied: a messa
 - Top bar: back (in folders), search, sort. Search opens a field under the bar and searches all
   folders (debounced like the web). Sort = the web's six orders in a menu, remembered.
 - Breadcrumbs under the bar in folders («فایل‌های من › …»), scrollable, 48dp crumbs.
+- Each row ends with the web's «عملیات بیشتر» menu (`more` icon, labelled with the item's name):
+  folders «تغییر نام», «انتقال»; files the same, after the download button. Folders read
+  «پوشه · date» like the web's folder meta.
+- The top bar's `more` menu holds «پوشهٔ جدید» (the web's toolbar button); later the other
+  toolbar actions go there too, so the bar keeps four icons. At 200 % font the root title
+  «فایل‌های من» is cut short in portrait (TalkBack still reads it whole; the Files tab names it).
+- New folder / rename are the web's `SC.prompt`: a dialog with a labelled field, the keyboard
+  open, the file's base name preselected (folders: all). Server errors (e.g. 409 name taken) show
+  under the field and the dialog stays open, instead of the web's toast.
+- Move is the web's move dialog: «انتقال «name»», every folder by full path as a radio list (a
+  folder can't go into itself or its subfolders), the current folder preselected; «انتقال» is
+  enabled once another folder is chosen. After any change every open folder reloads.
 - Images open in a full-screen viewer (dark in both themes, pinch / double-tap zoom). Other files
   download with a progress dialog and open in another app; the download button saves a copy where
   the user picks.

@@ -10,6 +10,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.amirabbasjadidi.simplecloud.AppSettings
 import io.github.amirabbasjadidi.simplecloud.R
+import io.github.amirabbasjadidi.simplecloud.api.ApiClient
 import io.github.amirabbasjadidi.simplecloud.api.ApiException
 import io.github.amirabbasjadidi.simplecloud.api.FileItem
 import io.github.amirabbasjadidi.simplecloud.api.Listing
@@ -20,6 +21,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -68,6 +70,27 @@ class FolderModel(app: Application, private val folderId: Long?) : AndroidViewMo
         viewModelScope.launch {
             UploadWorker.finished.collect { folder -> if (folder == folderId || query.isNotBlank()) load() }
         }
+        viewModelScope.launch { changed.collect { load() } }
+    }
+
+    /**
+     * Rename, move, new folder…: runs [block] on the server, then every open folder reloads (a move
+     * changes two of them) and a snackbar says [done]. Returns the error to show in the dialog, or null.
+     */
+    suspend fun change(done: Int, block: (ApiClient) -> Unit): String? = try {
+        withContext(Dispatchers.IO) { Account.call(getApplication(), block) }
+        event = Event.Message(getApplication<Application>().getString(done))
+        changed.tryEmit(Unit)
+        null
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        errorText(e, R.string.network_error)
+    }
+
+    companion object {
+        /** Something changed on the server: every folder on the back stack reloads. */
+        val changed = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     }
 
     fun load(debounceMs: Long = 0) {
