@@ -41,6 +41,8 @@ import androidx.navigation.compose.navigation
 import androidx.navigation.toRoute
 import io.github.amirabbasjadidi.simplecloud.settings.SettingsScreen
 import io.github.amirabbasjadidi.simplecloud.backup.BackupScreen
+import io.github.amirabbasjadidi.simplecloud.backup.BatteryRow
+import io.github.amirabbasjadidi.simplecloud.backup.BatteryScreen
 import io.github.amirabbasjadidi.simplecloud.upload.TransfersScreen
 import kotlinx.serialization.Serializable
 
@@ -51,6 +53,7 @@ import kotlinx.serialization.Serializable
 @Serializable object SettingsRoute // the Settings tab: settings and the backup screen
 @Serializable object SettingsHomeRoute
 @Serializable object BackupRoute
+@Serializable object BatteryRoute
 
 private enum class Tab(val route: Any, @StringRes val label: Int, @DrawableRes val icon: Int) {
     Files(FilesRoute, R.string.nav_files, R.drawable.ic_folder),
@@ -92,7 +95,10 @@ fun AppShell() {
                 composable<SettingsHomeRoute> {
                     SettingsScreen(bottomBar = { if (!wide) BottomBar(nav) }, onOpenBackup = { nav.navigate(BackupRoute) })
                 }
-                composable<BackupRoute> { BackupScreen(onBack = { nav.popBackStack() }) }
+                composable<BackupRoute> {
+                    BackupScreen(onBack = { nav.popBackStack() }, extra = { BatteryRow { nav.navigate(BatteryRoute) } })
+                }
+                composable<BatteryRoute> { BatteryScreen(onBack = { nav.popBackStack() }) }
             }
         }
     }

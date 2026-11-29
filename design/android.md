@@ -141,6 +141,14 @@ confirms. A share without files shows an error alert. Not paired yet: pairing fi
   «پشتیبان‌گیری همین حالا» (the web's "Back up now").
 - Backup uploads appear in Transfers like any upload, with their own notification.
 
+### Battery guidance (app-only)
+At the bottom of the backup screen, one row: a green ✓ «پشتیبان‌گیری می‌تواند در پس‌زمینه اجرا شود.»
+when the app is exempt from battery optimisation, otherwise a red alert icon with «ممکن است گوشی
+پشتیبان‌گیری را متوقف کند…». It opens «جلوگیری از توقف پشتیبان‌گیری»: why, then two numbered steps
+(headings). 1: «اجازه دادن» asks Android for the exemption in place (status re-read on return,
+then «انجام شد…» in `success`). 2: the phone maker's own setting in an info alert (Xiaomi, Samsung,
+Huawei/Honor, Oppo/Realme/OnePlus, Vivo; general advice otherwise) and «باز کردن تنظیمات برنامه».
+
 ### Launcher icon
 The web's `cloud` icon (its brand mark) in white on `primary`, as an adaptive icon with a monochrome
 layer for themed icons.

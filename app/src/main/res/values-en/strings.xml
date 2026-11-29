@@ -128,4 +128,21 @@
     </plurals>
     <string name="backup_on">On</string>
     <string name="backup_off">Off</string>
+    <!-- battery optimisation guidance -->
+    <string name="battery_title">Keep the backup running</string>
+    <string name="battery_row">Battery and background</string>
+    <string name="battery_row_ok">The backup can run in the background.</string>
+    <string name="battery_row_warn">The phone may stop the backup. Tap for help.</string>
+    <string name="battery_intro">Some phones stop closed apps to save battery, and the backup falls behind. These two steps prevent it.</string>
+    <string name="battery_step">%1$d. %2$s</string>
+    <string name="battery_step_android">Allow running without battery restrictions</string>
+    <string name="battery_allow">Allow</string>
+    <string name="battery_done">Done: battery restrictions are off for this app.</string>
+    <string name="battery_step_maker">Your phone maker\'s own setting</string>
+    <string name="battery_xiaomi">Xiaomi: in the app\'s settings turn on “Autostart”, and set “Battery saver” to “No restrictions”.</string>
+    <string name="battery_samsung">Samsung: in the app\'s settings set “Battery” to “Unrestricted”, and remove the app from “Sleeping apps”.</string>
+    <string name="battery_huawei">Huawei and Honor: in “Battery → App launch”, set the app to “Manage manually” and turn on all three switches.</string>
+    <string name="battery_oppo">Oppo, Realme and OnePlus: in the app\'s settings turn on “Allow auto launch” and “Allow background activity”.</string>
+    <string name="battery_vivo">Vivo: in the app\'s settings allow “High background power consumption” and turn on “Autostart”.</string>
+    <string name="battery_other">If your phone\'s app settings have an option like “Autostart” or “Background activity”, turn it on. On most phones step 1 is enough.</string>
 </resources>

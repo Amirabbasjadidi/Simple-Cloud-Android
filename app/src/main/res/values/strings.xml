@@ -129,4 +129,21 @@
     </plurals>
     <string name="backup_on">روشن</string>
     <string name="backup_off">خاموش</string>
+    <!-- battery optimisation guidance (app-only) -->
+    <string name="battery_title">جلوگیری از توقف پشتیبان‌گیری</string>
+    <string name="battery_row">باتری و اجرا در پس‌زمینه</string>
+    <string name="battery_row_ok">پشتیبان‌گیری می‌تواند در پس‌زمینه اجرا شود.</string>
+    <string name="battery_row_warn">ممکن است گوشی پشتیبان‌گیری را متوقف کند. برای راهنما بزنید.</string>
+    <string name="battery_intro">بعضی گوشی‌ها برای صرفه‌جویی در باتری، برنامه‌های بسته را متوقف می‌کنند و پشتیبان‌گیری عقب می‌افتد. این دو مرحله جلوی آن را می‌گیرد.</string>
+    <string name="battery_step">%1$d. %2$s</string>
+    <string name="battery_step_android">اجازهٔ اجرا بدون محدودیت باتری</string>
+    <string name="battery_allow">اجازه دادن</string>
+    <string name="battery_done">انجام شد: محدودیت باتری برای این برنامه برداشته شده است.</string>
+    <string name="battery_step_maker">تنظیم مخصوص سازندهٔ گوشی</string>
+    <string name="battery_xiaomi">شیائومی: در تنظیمات برنامه «Autostart» را روشن کنید و در «Battery saver» گزینهٔ «No restrictions» را انتخاب کنید.</string>
+    <string name="battery_samsung">سامسونگ: در تنظیمات برنامه، بخش «Battery» را روی «Unrestricted» بگذارید و برنامه را از فهرست «Sleeping apps» بیرون بیاورید.</string>
+    <string name="battery_huawei">هواوی و آنر: در «Battery ← App launch» برنامه را روی «Manage manually» بگذارید و هر سه گزینه را روشن کنید.</string>
+    <string name="battery_oppo">اوپو، ریلمی و وان‌پلاس: در تنظیمات برنامه «Allow auto launch» و «Allow background activity» را روشن کنید.</string>
+    <string name="battery_vivo">ویوو: در تنظیمات برنامه «High background power consumption» را مجاز کنید و «Autostart» را روشن کنید.</string>
+    <string name="battery_other">اگر گوشی‌تان در تنظیمات برنامه گزینه‌ای مثل «Autostart» یا «Background activity» دارد، آن را روشن کنید. روی بیشتر گوشی‌ها مرحلهٔ ۱ کافی است.</string>
 </resources>
