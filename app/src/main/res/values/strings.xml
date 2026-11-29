@@ -35,4 +35,7 @@
     <string name="disconnect_title">اتصال به این سرور قطع شود؟</string> <!-- app-only -->
     <string name="disconnect_text">این گوشی سرور را فراموش می‌کند. دستگاه را در وب‌سایت هم (تنظیمات ← دستگاه‌ها) از حساب خارج کنید.</string> <!-- app-only -->
     <string name="cancel">انصراف</string>
+    <string name="close">بستن</string>
+    <string name="camera_needed">برای اسکن کد QR، اجازهٔ دسترسی به دوربین لازم است.</string> <!-- app-only -->
+    <string name="open_app_settings">باز کردن تنظیمات برنامه</string> <!-- app-only -->
 </resources>

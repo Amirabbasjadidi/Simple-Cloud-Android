@@ -3,6 +3,9 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- QR pairing only. Phones without a camera can still install and pair by typing the code. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <!-- No backups: allowBackup=false for Android 8-11, data_extraction_rules for 12+ (device transfer too). -->
     <application
@@ -26,14 +29,5 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <!-- The QR scanner: ZXing's screen (same theme as its own CaptureActivity, but not locked to
-             landscape) with continuous autofocus, see ScanActivity. -->
-        <activity
-            android:name=".auth.ScanActivity"
-            android:exported="false"
-            android:stateNotNeeded="true"
-            android:theme="@style/zxing_CaptureTheme"
-            android:windowSoftInputMode="stateAlwaysHidden" />
     </application>
 </manifest>

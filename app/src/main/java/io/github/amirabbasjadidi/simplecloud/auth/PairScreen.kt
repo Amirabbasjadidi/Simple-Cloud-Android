@@ -3,7 +3,6 @@ package io.github.amirabbasjadidi.simplecloud.auth
 import android.app.Application
 import android.content.Context
 import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,8 +50,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.journeyapps.barcodescanner.ScanContract
-import com.journeyapps.barcodescanner.ScanOptions
 import io.github.amirabbasjadidi.simplecloud.AppLanguage
 import io.github.amirabbasjadidi.simplecloud.R
 import io.github.amirabbasjadidi.simplecloud.api.ApiClient
@@ -98,18 +95,24 @@ fun PairScreen() {
 
     fun submit() = model.submit(server, code)
 
-    val scanPrompt = stringResource(R.string.scan_prompt)
+    var scanning by rememberSaveable { mutableStateOf(false) }
     val notPairingQr = stringResource(R.string.error_not_pairing_qr)
-    val scanner = rememberLauncherForActivityResult(ScanContract()) { result ->
-        val text = result.contents ?: return@rememberLauncherForActivityResult // cancelled
-        val link = Pairing.parseLink(text)
-        if (link == null) {
-            model.problem = Problem(Field.Other, notPairingQr)
-        } else {
-            server = link.server
-            code = link.code
-            submit()
-        }
+    if (scanning) {
+        ScanScreen(
+            onResult = { text ->
+                scanning = false
+                val link = Pairing.parseLink(text)
+                if (link == null) {
+                    model.problem = Problem(Field.Other, notPairingQr)
+                } else {
+                    server = link.server
+                    code = link.code
+                    submit()
+                }
+            },
+            onClose = { scanning = false },
+        )
+        return
     }
 
     Scaffold { padding ->
@@ -131,14 +134,7 @@ fun PairScreen() {
 
                 AppButton(
                     primary = true,
-                    onClick = {
-                        scanner.launch(ScanOptions()
-                            .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                            .setPrompt(scanPrompt)
-                            .setBeepEnabled(false)
-                            .setOrientationLocked(false)
-                            .setCaptureActivity(ScanActivity::class.java))
-                    },
+                    onClick = { scanning = true },
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
