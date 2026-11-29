@@ -1,0 +1,54 @@
+package io.github.amirabbasjadidi.simplecloud
+
+import android.app.Activity
+import android.content.Context
+import android.content.res.Configuration
+import androidx.core.content.edit
+import java.util.Locale
+
+/**
+ * The app's own language and theme, applied by wrapping each Activity's and the Application's base
+ * context: Persian unless the user picks English, whatever the phone's language; light/dark following
+ * the system unless the user picks one. Because the theme goes into the Configuration, Compose's
+ * isSystemInDarkTheme(), the values-night window background and the system-bar icons all follow it.
+ */
+object AppSettings {
+    const val PERSIAN = "fa"
+    const val ENGLISH = "en"
+
+    enum class Theme { SYSTEM, DARK, LIGHT }
+
+    private fun prefs(context: Context) = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    fun language(context: Context): String = prefs(context).getString("language", PERSIAN) ?: PERSIAN
+
+    fun theme(context: Context): Theme =
+        runCatching { Theme.valueOf(prefs(context).getString("theme", null)!!) }.getOrDefault(Theme.SYSTEM)
+
+    // shortcut: the Application context keeps the old language/theme until the process restarts; fine
+    // while only activities show text. Revisit when notifications (uploads) need it.
+    fun setLanguage(activity: Activity, language: String) {
+        prefs(activity).edit { putString("language", language) }
+        activity.recreate()
+    }
+
+    fun setTheme(activity: Activity, theme: Theme) {
+        prefs(activity).edit { putString("theme", theme.name) }
+        activity.recreate()
+    }
+
+    fun wrap(base: Context): Context {
+        val locale = Locale.forLanguageTag(language(base))
+        Locale.setDefault(locale)
+        val config = Configuration(base.resources.configuration).apply {
+            setLocale(locale)
+            val night = when (theme(base)) {
+                Theme.SYSTEM -> null
+                Theme.DARK -> Configuration.UI_MODE_NIGHT_YES
+                Theme.LIGHT -> Configuration.UI_MODE_NIGHT_NO
+            }
+            if (night != null) uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
+        }
+        return base.createConfigurationContext(config)
+    }
+}

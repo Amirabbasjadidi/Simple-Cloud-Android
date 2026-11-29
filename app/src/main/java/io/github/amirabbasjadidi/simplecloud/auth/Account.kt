@@ -8,6 +8,7 @@ import androidx.core.content.edit
 import io.github.amirabbasjadidi.simplecloud.api.ApiClient
 import io.github.amirabbasjadidi.simplecloud.api.ApiException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
@@ -78,15 +79,43 @@ object Account {
         }
     }
 
-    /** On start: is the token still good? Offline is fine (nothing changes). */
-    suspend fun check(context: Context, session: Session) = withContext(Dispatchers.IO) {
+    /**
+     * Runs [block] with the current session's API (blocking: call off the main thread). A server
+     * refusal goes through [handle] first, so the first 401 device_revoked from any request, uploads
+     * included, returns the app to the pairing screen. Throws IllegalStateException when not paired.
+     */
+    fun <T> call(context: Context, block: (ApiClient) -> T): T {
+        val api = session.value?.api() ?: throw IllegalStateException("not paired")
         try {
-            session.api().me()
-            disabled.value = false
+            return block(api)
         } catch (e: ApiException) {
             handle(context, e)
-        } catch (_: IOException) {
+            throw e
         }
+    }
+
+    /** Whenever the app comes to the foreground: is the token still good? Offline is fine (nothing changes). */
+    suspend fun check(context: Context) = withContext(Dispatchers.IO) {
+        try {
+            call(context) { it.me() }
+            disabled.value = false
+        } catch (_: ApiException) { // handled
+        } catch (_: IOException) {
+        } catch (_: IllegalStateException) { // signed out meanwhile
+        }
+    }
+
+    /**
+     * "Disconnect": sign this device out on the server (DELETE /api/devices/me), then forget it here in
+     * every case: done, already signed out (401), or unreachable. The user can still remove the
+     * device on the website if the server never heard about it.
+     */
+    suspend fun signOut(context: Context) = withContext(Dispatchers.IO + NonCancellable) { // finishes even if the screen goes
+        try {
+            session.value?.api()?.signOut()
+        } catch (_: Exception) {
+        }
+        clear(context)
     }
 
     private fun key(): SecretKey {

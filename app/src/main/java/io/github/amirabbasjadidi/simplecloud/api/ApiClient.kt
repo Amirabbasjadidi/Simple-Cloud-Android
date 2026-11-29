@@ -61,6 +61,11 @@ class ApiClient(
 
     fun me(): Me = get("api/me")
 
+    /** The device signs itself out (docs/api.md §1); afterwards the token gets 401 device_revoked. */
+    fun signOut() {
+        call<JsonObject>(Request.Builder().url(url("api/devices/me")).delete())
+    }
+
     /** One folder (null = root), or a search across all folders when [query] is set. */
     fun files(folderId: Long? = null, query: String? = null, sort: String = "date", order: String? = null): Listing =
         get("api/files") {

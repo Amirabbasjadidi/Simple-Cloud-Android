@@ -5,7 +5,7 @@ import android.content.Context
 import io.github.amirabbasjadidi.simplecloud.auth.Account
 
 class SimpleCloudApp : Application() {
-    override fun attachBaseContext(base: Context) = super.attachBaseContext(AppLanguage.wrap(base))
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(AppSettings.wrap(base))
 
     override fun onCreate() {
         super.onCreate()

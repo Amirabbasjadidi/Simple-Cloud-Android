@@ -62,11 +62,16 @@ is padded by the window insets (Scaffold), so nothing sits under the bars, the g
 display cutout. The window background before Compose starts is `bg`, so dark mode has no white flash.
 
 ### Light / dark
-Follows the system setting, like the web's default (`prefers-color-scheme`). No in-app theme switch
-yet (the web has one; add it here only if the app needs it).
+Settings → «ظاهر» (Appearance), three radio rows: «مطابق سیستم» (follow the system, default, like the
+web's `prefers-color-scheme`), «حالت تاریک», «حالت روشن» (the web's own words for its toggle). The
+choice is put into the app's Configuration (`AppSettings`), so the window background before Compose
+starts, the system-bar icons and every screen follow it; changing it recreates the screen and keeps
+the current tab.
 
 ### Language and direction
-Persian (RTL) by default regardless of the phone's language; English selectable in Settings.
+Persian (RTL) by default regardless of the phone's language; English selectable in Settings and on the
+pairing screen. The pairing screen uses the web's language link (base.html): a ghost button at the top
+end with the language icon and the other language named in itself («English» / «فارسی»).
 Layout uses start/end only, so RTL needs no overrides. Icons the web flips in RTL (`icon-flip`, e.g.
 `logout`) are `autoMirrored`. Persian UI uses Vazirmatn for all text (as the web's `:root[lang="fa"]`);
 English UI uses Fira Sans with Vazirmatn as the fallback for Persian characters (Android 10+; on

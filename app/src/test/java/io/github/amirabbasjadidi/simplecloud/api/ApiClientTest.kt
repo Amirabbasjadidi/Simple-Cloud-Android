@@ -104,6 +104,20 @@ class ApiClientTest {
         assertEquals("Bearer tok-123", request().headers["Authorization"])
     }
 
+    @Test fun signOutDeletesOwnDevice() {
+        respond(200, """{"success": true}""") // docs/api.md §1 DELETE /api/devices/me
+        api.signOut()
+        val req = request()
+        assertEquals("DELETE", req.method)
+        assertEquals("/api/devices/me", req.url.encodedPath)
+        assertEquals("Bearer tok-123", req.headers["Authorization"])
+    }
+
+    @Test fun signOutWhenAlreadySignedOut() {
+        respond(401, """{"success": false, "error": "This device was signed out. Pair it again.", "device_revoked": true}""")
+        assertTrue(assertThrows<ApiException> { api.signOut() }.deviceRevoked) // Account clears the token anyway
+    }
+
     @Test fun unlimitedQuotaIsNull() {
         respond(200, """{"username": "amir", "is_admin": true, "api": 1, "usage": {"used": 5, "reserved": 0, "quota": null}}""")
         assertNull(api.me().usage.quota)

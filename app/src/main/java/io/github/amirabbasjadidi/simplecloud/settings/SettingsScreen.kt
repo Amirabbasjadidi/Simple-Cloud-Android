@@ -22,7 +22,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.TextDirection
-import io.github.amirabbasjadidi.simplecloud.AppLanguage
+import io.github.amirabbasjadidi.simplecloud.AppSettings
 import io.github.amirabbasjadidi.simplecloud.R
 import io.github.amirabbasjadidi.simplecloud.ui.TabScreen
 import io.github.amirabbasjadidi.simplecloud.ui.theme.Dimens
@@ -35,56 +35,91 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun SettingsScreen(bottomBar: @Composable () -> Unit) {
     val activity = LocalActivity.current ?: return
-    val current = AppLanguage.get(activity)
+    val language = AppSettings.language(activity)
+    val theme = AppSettings.theme(activity)
     val session by Account.session.collectAsStateWithLifecycle()
-    var confirmDisconnect by rememberSaveable { mutableStateOf(false) } // survives rotation / theme change
+    var confirmSignOut by rememberSaveable { mutableStateOf(false) } // survives rotation / theme change
+    var signingOut by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     TabScreen(stringResource(R.string.nav_settings), bottomBar) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(vertical = Dimens.space2)) {
             session?.let { s ->
                 Value(stringResource(R.string.server), s.server.removeSuffix("/"), ltr = true)
                 Value(stringResource(R.string.username), s.username, ltr = true)
                 TextButton(
-                    onClick = { confirmDisconnect = true },
+                    onClick = { confirmSignOut = true },
                     modifier = Modifier.padding(horizontal = Dimens.space2).heightIn(min = Dimens.tap),
                     shape = RoundedCornerShape(Dimens.radius),
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 ) { Text(stringResource(R.string.disconnect)) }
                 HorizontalDivider(Modifier.padding(vertical = Dimens.space2))
             }
-            Text(
-                stringResource(R.string.language),
-                Modifier.padding(horizontal = Dimens.space4, vertical = Dimens.space2).semantics { heading() },
-                style = MaterialTheme.typography.titleMedium,
-            )
+            Heading(stringResource(R.string.appearance))
+            Column(Modifier.selectableGroup()) {
+                ChoiceRow(stringResource(R.string.theme_system), theme == AppSettings.Theme.SYSTEM) { AppSettings.setTheme(activity, AppSettings.Theme.SYSTEM) }
+                ChoiceRow(stringResource(R.string.theme_dark), theme == AppSettings.Theme.DARK) { AppSettings.setTheme(activity, AppSettings.Theme.DARK) }
+                ChoiceRow(stringResource(R.string.theme_light), theme == AppSettings.Theme.LIGHT) { AppSettings.setTheme(activity, AppSettings.Theme.LIGHT) }
+            }
+            HorizontalDivider(Modifier.padding(vertical = Dimens.space2))
+            Heading(stringResource(R.string.language))
             Column(Modifier.selectableGroup()) {
                 // Each language is named in itself (as on the web), so it's readable whatever the current UI language.
-                LanguageRow("فارسی", "fa", AppLanguage.PERSIAN == current) { AppLanguage.set(activity, AppLanguage.PERSIAN) }
-                LanguageRow("English", "en", AppLanguage.ENGLISH == current) { AppLanguage.set(activity, AppLanguage.ENGLISH) }
+                ChoiceRow("فارسی", language == AppSettings.PERSIAN, "fa") { AppSettings.setLanguage(activity, AppSettings.PERSIAN) }
+                ChoiceRow("English", language == AppSettings.ENGLISH, "en") { AppSettings.setLanguage(activity, AppSettings.ENGLISH) }
             }
         }
     }
-    if (confirmDisconnect) {
+    if (confirmSignOut) {
         AlertDialog(
-            onDismissRequest = { confirmDisconnect = false },
+            onDismissRequest = { if (!signingOut) confirmSignOut = false },
             shape = RoundedCornerShape(Dimens.radiusLg), // the web's .dialog
             title = { Text(stringResource(R.string.disconnect_title)) },
             text = { Text(stringResource(R.string.disconnect_text)) },
             confirmButton = {
                 TextButton(
-                    onClick = { confirmDisconnect = false; Account.clear(activity) },
+                    onClick = {
+                        signingOut = true
+                        // On success the session is gone and the app shows the pairing screen.
+                        scope.launch { Account.signOut(activity.applicationContext); signingOut = false; confirmSignOut = false }
+                    },
+                    enabled = !signingOut,
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                ) { Text(stringResource(R.string.disconnect)) }
+                ) {
+                    if (signingOut) {
+                        CircularProgressIndicator(Modifier.size(18.dp), color = LocalContentColor.current, strokeWidth = 2.dp)
+                        Spacer(Modifier.width(Dimens.space2))
+                    }
+                    Text(stringResource(R.string.disconnect))
+                }
             },
-            dismissButton = { TextButton(onClick = { confirmDisconnect = false }) { Text(stringResource(R.string.cancel)) } },
+            dismissButton = {
+                TextButton(onClick = { confirmSignOut = false }, enabled = !signingOut) { Text(stringResource(R.string.cancel)) }
+            },
         )
     }
 }
+
+@Composable
+private fun Heading(text: String) = Text(
+    text,
+    Modifier.padding(horizontal = Dimens.space4, vertical = Dimens.space2).semantics { heading() },
+    style = MaterialTheme.typography.titleMedium,
+)
 
 /** A read-only setting: label above value, read as one item. Server and username are typed left-to-right. */
 @Composable
@@ -97,8 +132,9 @@ private fun Value(label: String, value: String, ltr: Boolean = false) {
     }
 }
 
+/** One option of a radio group; the whole 48dp row is the control. [language] tags text written in another language. */
 @Composable
-private fun LanguageRow(name: String, tag: String, selected: Boolean, onSelect: () -> Unit) {
+private fun ChoiceRow(text: String, selected: Boolean, language: String? = null, onSelect: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -107,11 +143,13 @@ private fun LanguageRow(name: String, tag: String, selected: Boolean, onSelect: 
             .padding(horizontal = Dimens.space4),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RadioButton(selected = selected, onClick = null) // the whole row is the control
+        RadioButton(selected = selected, onClick = null)
         Text(
-            name,
+            text,
             Modifier.padding(start = Dimens.space3),
-            style = MaterialTheme.typography.bodyLarge.copy(localeList = LocaleList(tag), textDirection = TextDirection.Content),
+            style = MaterialTheme.typography.bodyLarge.let {
+                if (language == null) it else it.copy(localeList = LocaleList(language), textDirection = TextDirection.Content)
+            },
         )
     }
 }
