@@ -37,6 +37,9 @@ import io.github.amirabbasjadidi.simplecloud.R
 import io.github.amirabbasjadidi.simplecloud.files.FolderScreen
 import io.github.amirabbasjadidi.simplecloud.files.ImageViewer
 import io.github.amirabbasjadidi.simplecloud.files.TrashScreen
+import io.github.amirabbasjadidi.simplecloud.files.PreviewScreen
+import io.github.amirabbasjadidi.simplecloud.api.ApiClient
+import io.github.amirabbasjadidi.simplecloud.api.FileItem
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.compose.navigation
 import androidx.navigation.toRoute
@@ -51,6 +54,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class FolderRoute(val id: Long? = null, val name: String? = null) // null = "My files"
 @Serializable data class ImageRoute(val name: String, val previewUrl: String)
 @Serializable object TrashRoute
+@Serializable data class PreviewRoute(val file: String) // the FileItem as JSON
 @Serializable object TransfersRoute
 @Serializable object SettingsRoute // the Settings tab: settings and the backup screen
 @Serializable object SettingsHomeRoute
@@ -86,7 +90,12 @@ fun AppShell() {
                         onOpenFolder = { nav.navigate(FolderRoute(it.id, it.name)) },
                         onViewImage = { nav.navigate(ImageRoute(it.name, it.previewUrl)) },
                         onOpenTrash = { nav.navigate(TrashRoute) { launchSingleTop = true } },
+                        onPreview = { nav.navigate(PreviewRoute(ApiClient.json.encodeToString(FileItem.serializer(), it))) },
                     )
+                }
+                composable<PreviewRoute> { entry ->
+                    val file = ApiClient.json.decodeFromString(FileItem.serializer(), entry.toRoute<PreviewRoute>().file)
+                    PreviewScreen(file, onBack = { nav.popBackStack() })
                 }
                 composable<TrashRoute> { TrashScreen(bottomBar = { if (!wide) BottomBar(nav) }, onBack = { nav.popBackStack() }) }
                 composable<ImageRoute> { entry ->

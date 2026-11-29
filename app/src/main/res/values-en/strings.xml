@@ -141,6 +141,11 @@
         <item quantity="other">Move %d items</item>
     </plurals>
     <string name="download_zip">Download as ZIP</string>
+    <!-- preview -->
+    <string name="close_preview">Close preview</string>
+    <string name="open_with">Open with another app</string>
+    <string name="page_of">Page %1$d of %2$d</string>
+    <string name="text_truncated">Showing the first 256 KB. Download the file to see all of it.</string>
     <!-- uploads -->
     <string name="upload">Upload</string>
     <string name="upload_files">Upload files</string>

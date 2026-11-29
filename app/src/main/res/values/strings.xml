@@ -142,6 +142,11 @@
         <item quantity="other">انتقال %d مورد</item>
     </plurals>
     <string name="download_zip">دانلود به‌صورت ZIP</string>
+    <!-- preview (website terms unless marked) -->
+    <string name="close_preview">بستن پیش‌نمایش</string>
+    <string name="open_with">باز کردن با برنامهٔ دیگر</string> <!-- app-only -->
+    <string name="page_of">صفحهٔ %1$d از %2$d</string>
+    <string name="text_truncated">فقط ۲۵۶ کیلوبایت اول نمایش داده می‌شود. برای دیدن همه، فایل را دانلود کنید.</string>
     <!-- uploads (terms from the website unless marked) -->
     <string name="upload">بارگذاری</string>
     <string name="upload_files">بارگذاری فایل‌ها</string>

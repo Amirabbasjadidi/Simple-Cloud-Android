@@ -142,9 +142,21 @@ Status-bar icons are white while it is open. If camera access is denied: a messa
   or a video frame at min(1 s, duration/10) (MediaMetadataRetriever over HTTP with the token), 320 px
   wide, JPEG 75 (lower if over 300 KB), PUT to the server. A file that can't be drawn gets an empty
   PUT ("none"); a failed download is left for the next visit.
-- Images open in a full-screen viewer (dark in both themes, pinch / double-tap zoom). Other files
-  download with a progress dialog and open in another app; the download button saves a copy where
-  the user picks.
+- Images open in a full-screen viewer (dark in both themes, pinch / double-tap zoom). Video, audio,
+  PDF and text open the preview (the web's preview dialog as a screen, no bottom bar): title = name,
+  back «بستن پیش‌نمایش», download (save a copy) and a menu with «باز کردن با برنامهٔ دیگر» (app-only).
+  - Video/audio: Media3 PlayerView streaming `preview_url` (Range, Bearer token); nothing plays until
+    the user taps play (ux: click-to-play), paused when the app goes to the background. The player
+    and its timeline stay left-to-right in RTL (Material's bidirectionality rule for media). Audio:
+    the cover (or the audio icon) in a 160dp tile above a 240dp control panel (smaller and PlayerView
+    drops the time and the skip buttons).
+  - PDF: downloaded to the cache copy "open" uses (progress bar), every page drawn on the phone with
+    PdfRenderer at the screen width on white, on surface2, 12dp gaps, as they scroll near; each page
+    is labelled «صفحهٔ n از m» for TalkBack, like the web's canvases. No zoom: «باز کردن با…» for that.
+  - Text: the first 256 KB like the web, small monospace on surface2, each line in its own direction
+    (the web's `dir="auto"`), and the web's note when the file is longer.
+  Other files download with a progress dialog and open in another app; the download button saves a
+  copy where the user picks.
 
 ### Trash («سطل زباله», Files tab → top bar menu)
 The web's Trash page as a screen in the Files tab (back returns to the folder): the intro with the
