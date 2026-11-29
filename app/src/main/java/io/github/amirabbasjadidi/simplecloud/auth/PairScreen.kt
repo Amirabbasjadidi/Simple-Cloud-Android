@@ -1,6 +1,12 @@
 package io.github.amirabbasjadidi.simplecloud.auth
 
 import android.app.Application
+import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.text.intl.LocaleList
 import android.content.Context
 import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
@@ -50,7 +56,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import io.github.amirabbasjadidi.simplecloud.AppLanguage
+import io.github.amirabbasjadidi.simplecloud.AppSettings
 import io.github.amirabbasjadidi.simplecloud.R
 import io.github.amirabbasjadidi.simplecloud.api.ApiClient
 import io.github.amirabbasjadidi.simplecloud.api.ApiException
@@ -125,7 +131,11 @@ fun PairScreen() {
                 Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(horizontal = Dimens.space4, vertical = Dimens.space5),
                 verticalArrangement = Arrangement.spacedBy(Dimens.space4),
             ) {
-                Icon(painterResource(R.drawable.ic_cloud), null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(painterResource(R.drawable.ic_cloud), null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.weight(1f))
+                    LanguageSwitch()
+                }
                 Text(stringResource(R.string.pair_title), Modifier.semantics { heading() },
                     style = MaterialTheme.typography.headlineSmall)
                 Text(stringResource(R.string.pair_intro), style = MaterialTheme.typography.bodyLarge,
@@ -177,6 +187,27 @@ fun PairScreen() {
                 }
             }
         }
+    }
+}
+
+/**
+ * The website's language link (base.html): a ghost button with the language icon and the other
+ * language named in itself, so it can be found whatever the current language.
+ */
+@Composable
+private fun LanguageSwitch() {
+    val activity = LocalActivity.current ?: return
+    val persian = AppSettings.language(activity) == AppSettings.PERSIAN
+    val (other, tag) = if (persian) "English" to AppSettings.ENGLISH else "فارسی" to AppSettings.PERSIAN
+    TextButton(
+        onClick = { AppSettings.setLanguage(activity, tag) },
+        modifier = Modifier.heightIn(min = Dimens.tap),
+        shape = RoundedCornerShape(Dimens.radius),
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+    ) {
+        Icon(painterResource(R.drawable.ic_language), null, Modifier.size(20.dp))
+        Spacer(Modifier.width(Dimens.space2))
+        Text(other, style = MaterialTheme.typography.labelLarge.copy(localeList = LocaleList(tag)))
     }
 }
 
@@ -233,7 +264,7 @@ private suspend fun pair(context: Context, serverInput: String, codeInput: Strin
         Account.save(context, Session(url.toString(), pairing.token, pairing.user.username))
         null
     } catch (e: ApiException) {
-        val text = ServerText.translate(url, e.message.orEmpty(), AppLanguage.get(context))
+        val text = ServerText.translate(url, e.message.orEmpty(), AppSettings.language(context))
         Problem(if (e.status == 400) Field.Code else Field.Other, text)
     } catch (_: IOException) {
         Problem(Field.Other, context.getString(R.string.network_error))

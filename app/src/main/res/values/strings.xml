@@ -31,11 +31,16 @@
     <string name="account_disabled">این حساب غیرفعال شده است. با مدیر تماس بگیرید.</string>
     <!-- settings: account -->
     <string name="username">نام کاربری</string>
-    <string name="disconnect">قطع اتصال</string> <!-- app-only -->
-    <string name="disconnect_title">اتصال به این سرور قطع شود؟</string> <!-- app-only -->
-    <string name="disconnect_text">این گوشی سرور را فراموش می‌کند. دستگاه را در وب‌سایت هم (تنظیمات ← دستگاه‌ها) از حساب خارج کنید.</string> <!-- app-only -->
+    <string name="disconnect">خروج از حساب</string>
+    <string name="disconnect_title">دستگاه از حساب خارج شود؟</string> <!-- from the web's device sign-out -->
+    <string name="disconnect_text">این گوشی از حساب خارج می‌شود. برای استفادهٔ دوباره باید دوباره متصلش کنید.</string> <!-- from the web's device sign-out -->
     <string name="cancel">انصراف</string>
     <string name="close">بستن</string>
     <string name="camera_needed">برای اسکن کد QR، اجازهٔ دسترسی به دوربین لازم است.</string> <!-- app-only -->
     <string name="open_app_settings">باز کردن تنظیمات برنامه</string> <!-- app-only -->
+    <!-- settings: appearance -->
+    <string name="appearance">ظاهر</string> <!-- app-only -->
+    <string name="theme_system">مطابق سیستم</string> <!-- app-only -->
+    <string name="theme_dark">حالت تاریک</string>
+    <string name="theme_light">حالت روشن</string>
 </resources>
