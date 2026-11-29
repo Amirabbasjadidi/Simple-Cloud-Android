@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -88,7 +89,7 @@ fun ShareScreen(uris: List<Uri>, onDone: () -> Unit) {
     val loadFailed = stringResource(R.string.load_failed)
     var folders by remember { mutableStateOf<List<Destination>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    var chosen by rememberSaveable { mutableStateOf(prefs.getLong("share_folder", -1L)) } // -1 = root
+    var chosen by rememberSaveable { mutableLongStateOf(prefs.getLong("share_folder", -1L)) } // -1 = root
     var copying by remember { mutableStateOf(false) }
     var copied by remember { mutableFloatStateOf(0f) }
     val scope = rememberCoroutineScope()
