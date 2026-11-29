@@ -71,4 +71,24 @@
     <string name="saved">ذخیره شد.</string> <!-- app-only -->
     <string name="download_failed">دانلود ممکن نشد.</string> <!-- app-only -->
     <string name="no_app_for_file">برنامه‌ای برای باز کردن این فایل روی گوشی نیست.</string> <!-- app-only -->
+    <!-- uploads (terms from the website unless marked) -->
+    <string name="upload">بارگذاری</string>
+    <string name="upload_files">بارگذاری فایل‌ها</string>
+    <string name="upload_queue">صف بارگذاری</string>
+    <string name="state_waiting">در انتظار</string>
+    <string name="state_retrying">مشکل در اتصال، تلاش دوباره…</string>
+    <string name="state_uploaded">بارگذاری شد</string>
+    <string name="state_uploading">در حال بارگذاری · %1$s</string> <!-- app-only; %1$s = percent -->
+    <string name="uploading_to">بارگذاری در «%1$s»</string>
+    <string name="remove">برداشتن</string>
+    <string name="clear_done">پاک کردن تمام‌شده‌ها</string> <!-- app-only -->
+    <string name="file_gone">این فایل دیگر روی گوشی در دسترس نیست.</string> <!-- app-only -->
+    <plurals name="files_queued"> <!-- app-only -->
+        <item quantity="one">%d فایل به صف بارگذاری اضافه شد.</item>
+        <item quantity="other">%d فایل به صف بارگذاری اضافه شد.</item>
+    </plurals>
+    <plurals name="files_in_queue"> <!-- app-only -->
+        <item quantity="one">%d فایل در صف</item>
+        <item quantity="other">%d فایل در صف</item>
+    </plurals>
 </resources>

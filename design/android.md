@@ -110,6 +110,17 @@ Status-bar icons are white while it is open. If camera access is denied: a messa
   download with a progress dialog and open in another app; the download button saves a copy where
   the user picks.
 
+### Uploads (Transfers tab, app-only)
+- Files tab: an upload button in the top bar, and «بارگذاری فایل‌ها» on empty folders (the web's
+  empty-state action). The system picker; files go to the folder being viewed. A snackbar confirms.
+- Transfers: one row per file, newest first: kind icon, name, «بارگذاری در «پوشه»» · size, a progress
+  bar once bytes move, and the state in the web's words («در انتظار», «مشکل در اتصال، تلاش دوباره…»,
+  «بارگذاری شد» in `success`, server errors in `danger`). Actions: cancel while unfinished; try again
+  and remove when failed; remove when done; «پاک کردن تمام‌شده‌ها» as a text button (a bin icon would
+  suggest deleting files on the server).
+- One ongoing notification («صف بارگذاری» channel, low importance) with the current file and how many
+  are left; notification permission is asked the first time files are picked (Android 13+).
+
 ### Launcher icon
 The web's `cloud` icon (its brand mark) in white on `primary`, as an adaptive icon with a monochrome
 layer for themed icons.

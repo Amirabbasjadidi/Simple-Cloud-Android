@@ -70,4 +70,24 @@
     <string name="saved">Saved.</string>
     <string name="download_failed">The download failed.</string>
     <string name="no_app_for_file">No app on this phone can open this file.</string>
+    <!-- uploads -->
+    <string name="upload">Upload</string>
+    <string name="upload_files">Upload files</string>
+    <string name="upload_queue">Upload queue</string>
+    <string name="state_waiting">Waiting</string>
+    <string name="state_retrying">Connection problem, retrying…</string>
+    <string name="state_uploaded">Uploaded</string>
+    <string name="state_uploading">Uploading · %1$s</string>
+    <string name="uploading_to">Uploading to “%1$s”</string>
+    <string name="remove">Remove</string>
+    <string name="clear_done">Clear finished</string>
+    <string name="file_gone">This file is no longer available on the phone.</string>
+    <plurals name="files_queued">
+        <item quantity="one">%d file added to the upload queue.</item>
+        <item quantity="other">%d files added to the upload queue.</item>
+    </plurals>
+    <plurals name="files_in_queue">
+        <item quantity="one">%d file in the queue</item>
+        <item quantity="other">%d files in the queue</item>
+    </plurals>
 </resources>

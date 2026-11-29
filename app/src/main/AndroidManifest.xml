@@ -5,6 +5,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- QR pairing only. Phones without a camera can still install and pair by typing the code. -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Uploads: a foreground "data sync" service with a progress notification while files are sent. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <!-- No backups: allowBackup=false for Android 8-11, data_extraction_rules for 12+ (device transfer too). -->
@@ -29,6 +33,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- WorkManager's foreground service runs the upload queue (Android 14+ needs the type). -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
 
         <!-- Hands a downloaded file to the app that opens it (read-only, per request). -->
         <provider
