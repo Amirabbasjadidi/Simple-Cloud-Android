@@ -3,6 +3,9 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- QR pairing only. Phones without a camera can still install and pair by typing the code. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <!-- No backups: allowBackup=false for Android 8-11, data_extraction_rules for 12+ (device transfer too). -->
     <application

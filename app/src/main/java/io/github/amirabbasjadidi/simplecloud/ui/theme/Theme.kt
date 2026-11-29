@@ -29,8 +29,9 @@ private fun SimpleCloudColors.toScheme(dark: Boolean): ColorScheme {
         surfaceVariant = surface2, onSurfaceVariant = fgMuted,
         surfaceTint = primary,
         surfaceBright = surface, surfaceDim = bg,
+        // Dialogs and menus (surfaceContainerHigh) are `surface` like the web's .dialog.
         surfaceContainerLowest = surface, surfaceContainerLow = surface, surfaceContainer = surface,
-        surfaceContainerHigh = surface2, surfaceContainerHighest = surface2,
+        surfaceContainerHigh = surface, surfaceContainerHighest = surface2,
         inverseSurface = fg, inverseOnSurface = bg,
         outline = borderStrong, outlineVariant = border,
         error = danger, onError = onDanger,

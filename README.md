@@ -61,8 +61,21 @@ Without `keystore.properties` the release build is unsigned (and can't be instal
 
 ## Pairing with a server
 
-Coming with the pairing feature: on the website open **Settings → Devices → Add device** and scan
-the QR code in the app (or type the server address and code).
+No password ever reaches the app: it gets a device token.
+
+1. On the website open **Settings → Devices → Add device**. It shows a QR code and the same server
+   address and code as text, valid for 10 minutes and usable once.
+2. In the app tap **Scan QR code** and point the camera at it, or type the server address (e.g.
+   `cloud.lan` or `192.168.1.20`) and the code.
+3. The app checks the address is a Simple Cloud server, pairs, and keeps the token encrypted with an
+   Android Keystore key.
+
+The server address in the QR code is the one the browser used to open the website. If the phone
+can't resolve that name (many phones use public DNS that doesn't know local names like
+`cloud.lan`), type the server's IP address instead.
+
+To unpair: sign the device out on the website (Settings → Devices). **Disconnect** in the app's
+Settings only makes the phone forget the server; the device stays listed on the website.
 
 ## Security notes
 
@@ -70,7 +83,10 @@ the QR code in the app (or type the server address and code).
   runs on the local network over plain HTTP (e.g. `http://cloud.lan`) and the address is entered by
   the user, so it can't be listed in advance. Anyone on the same network can read that traffic; use
   the app on a network you trust.
-- App data is excluded from Android backups (`allowBackup="false"`).
+- App data is excluded from Android backups and device-to-device transfer: the token is tied to this
+  install, and its Keystore key can't be restored on another phone anyway.
+- The camera is used only to read the pairing QR code; frames are decoded on the phone and never
+  stored or sent.
 
 ## Design
 

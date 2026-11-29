@@ -33,8 +33,8 @@ Stock Material 3 components are used (`system-controls`), coloured from the web 
 | primary / onPrimary | primary / onPrimary |
 | primaryContainer, secondaryContainer / on… | primarySoft / onPrimarySoft (selected tab indicator = web's active nav link) |
 | background / onBackground | bg / fg |
-| surface, surfaceContainer, …Low, …Lowest | surface |
-| surfaceVariant, surfaceContainerHigh, …Highest | surface2 |
+| surface, surfaceContainer, …Low, …Lowest, …High (dialogs, menus: the web's `.dialog`) | surface |
+| surfaceVariant, surfaceContainerHighest | surface2 |
 | onSurfaceVariant | fgMuted |
 | outline / outlineVariant | borderStrong / border |
 | error / onError, errorContainer / on… | danger / onDanger, dangerSoft / onDangerSoft |
@@ -72,6 +72,26 @@ Layout uses start/end only, so RTL needs no overrides. Icons the web flips in RT
 English UI uses Fira Sans with Vazirmatn as the fallback for Persian characters (Android 10+; on
 Android 8–9 the system font is the fallback). Language names in the picker are written in their own
 language, as on the web.
+
+### Buttons, inputs, alerts
+Material 3's defaults differ from the web, so they are overridden to match app.css:
+- Buttons (`ui/Buttons.kt`, `AppButton`): 8dp corners (`--radius`) instead of Material's pill.
+  `primary` = `.btn-primary` (primary fill, onPrimary text); otherwise `.btn` (surface fill, fg text,
+  1dp borderStrong outline). Danger actions use the `danger` colour as text (`.btn-danger-ghost`).
+- Text fields: outlined, 8dp corners, borderStrong outline, a visible label (floats when filled),
+  errors under the field in `danger` and announced by TalkBack. Latin values (addresses, codes,
+  usernames) are typed and shown left-to-right in the Persian UI too.
+- `ErrorAlert` (`ui/Alert.kt`) = `.alert-error`: dangerSoft box, onDangerSoft text, alert icon,
+  announced politely.
+
+- Dialogs: surface background and 12dp corners (`--radius-lg`), like the web's `.dialog`.
+
+### QR scanner (app-only)
+Full-screen camera, dark in both themes like any camera view: preview, a white 3dp square frame
+(65 % of the shorter side, 12dp corners), a close button (48dp, top start, labelled «بستن») and the
+instruction on a black 70 % scrim above the gesture bar (white text: ≥ 8.6:1 over any picture).
+Status-bar icons are white while it is open. If camera access is denied: a message and
+«باز کردن تنظیمات برنامه»; typing the code always remains as the alternative.
 
 ### Launcher icon
 The web's `cloud` icon (its brand mark) in white on `primary`, as an adaptive icon with a monochrome
