@@ -61,6 +61,12 @@ transparent; their icons follow the system light/dark mode, which is also the ap
 is padded by the window insets (Scaffold), so nothing sits under the bars, the gesture area or a
 display cutout. The window background before Compose starts is `bg`, so dark mode has no white flash.
 
+### Storage usage (Settings)
+Under the username, the web's sidebar usage box: «فضای استفاده‌شده», a bar when the account has a
+quota (danger from 90 %, like `.progress-warn`), then «x از y استفاده‌شده (n٪)» or «x استفاده‌شده ·
+بدون سهمیه». Used includes unfinished uploads, like the web. Loaded when Settings opens; nothing
+shows if it can't be loaded (informational, like the web).
+
 ### Light / dark
 Settings → «ظاهر» (Appearance), three radio rows: «مطابق سیستم» (follow the system, default, like the
 web's `prefers-color-scheme`), «حالت تاریک», «حالت روشن» (the web's own words for its toggle). The
