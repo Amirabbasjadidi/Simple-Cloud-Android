@@ -34,7 +34,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
@@ -43,7 +43,7 @@ fun SettingsScreen(bottomBar: @Composable () -> Unit) {
     val activity = LocalActivity.current ?: return
     val current = AppLanguage.get(activity)
     val session by Account.session.collectAsStateWithLifecycle()
-    var confirmDisconnect by remember { mutableStateOf(false) }
+    var confirmDisconnect by rememberSaveable { mutableStateOf(false) } // survives rotation / theme change
     TabScreen(stringResource(R.string.nav_settings), bottomBar) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(vertical = Dimens.space2)) {
             session?.let { s ->
@@ -72,6 +72,7 @@ fun SettingsScreen(bottomBar: @Composable () -> Unit) {
     if (confirmDisconnect) {
         AlertDialog(
             onDismissRequest = { confirmDisconnect = false },
+            shape = RoundedCornerShape(Dimens.radiusLg), // the web's .dialog
             title = { Text(stringResource(R.string.disconnect_title)) },
             text = { Text(stringResource(R.string.disconnect_text)) },
             confirmButton = {
