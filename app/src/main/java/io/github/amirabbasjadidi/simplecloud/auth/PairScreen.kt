@@ -136,7 +136,8 @@ fun PairScreen() {
                             .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
                             .setPrompt(scanPrompt)
                             .setBeepEnabled(false)
-                            .setOrientationLocked(false))
+                            .setOrientationLocked(false)
+                            .setCaptureActivity(ScanActivity::class.java))
                     },
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth(),

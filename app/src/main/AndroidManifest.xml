@@ -27,12 +27,13 @@
             </intent-filter>
         </activity>
 
-        <!-- ZXing's scanner is landscape-only by default; "unspecified" removes that lock so it
-             rotates like the rest of the app (lint flags any screenOrientation, even this one). -->
+        <!-- The QR scanner: ZXing's screen (same theme as its own CaptureActivity, but not locked to
+             landscape) with continuous autofocus, see ScanActivity. -->
         <activity
-            android:name="com.journeyapps.barcodescanner.CaptureActivity"
-            android:screenOrientation="unspecified"
-            tools:ignore="DiscouragedApi"
-            tools:replace="android:screenOrientation" />
+            android:name=".auth.ScanActivity"
+            android:exported="false"
+            android:stateNotNeeded="true"
+            android:theme="@style/zxing_CaptureTheme"
+            android:windowSoftInputMode="stateAlwaysHidden" />
     </application>
 </manifest>
