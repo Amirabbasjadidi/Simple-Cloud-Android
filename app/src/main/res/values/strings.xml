@@ -91,4 +91,13 @@
         <item quantity="one">%d فایل در صف</item>
         <item quantity="other">%d فایل در صف</item>
     </plurals>
+    <!-- share target (app-only unless marked) -->
+    <string name="share_title">بارگذاری در سیمپل کلاد</string>
+    <string name="choose_folder">پوشهٔ مقصد</string>
+    <string name="preparing">در حال آماده‌سازی…</string>
+    <string name="only_files">فقط فایل‌ها را می‌توان بارگذاری کرد؛ این اشتراک فایلی ندارد.</string>
+    <plurals name="shared_files">
+        <item quantity="one">%d فایل</item>
+        <item quantity="other">%d فایل</item>
+    </plurals>
 </resources>
