@@ -98,6 +98,18 @@ instruction on a black 70 % scrim above the gesture bar (white text: ≥ 8.6:1 o
 Status-bar icons are white while it is open. If camera access is denied: a message and
 «باز کردن تنظیمات برنامه»; typing the code always remains as the alternative.
 
+### File browser (Files tab)
+- A list, not the web's grid: rows like the web's `.item` with a 40dp surface2 tile holding the kind
+  icon (folders in `accent`, the web's folder colour), the name (two lines at most) and size · date
+  (two lines at most, so large text still shows them). Rows are 64dp tall; the download button 48dp.
+- Dates as the web's `toLocaleString()`: in Persian the Persian calendar with Persian digits.
+- Top bar: back (in folders), search, sort. Search opens a field under the bar and searches all
+  folders (debounced like the web). Sort = the web's six orders in a menu, remembered.
+- Breadcrumbs under the bar in folders («فایل‌های من › …»), scrollable, 48dp crumbs.
+- Images open in a full-screen viewer (dark in both themes, pinch / double-tap zoom). Other files
+  download with a progress dialog and open in another app; the download button saves a copy where
+  the user picks.
+
 ### Launcher icon
 The web's `cloud` icon (its brand mark) in white on `primary`, as an adaptive icon with a monochrome
 layer for themed icons.

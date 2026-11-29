@@ -77,6 +77,22 @@ class ApiClient(
 
     fun folders(): List<Folder> = get<FolderList>("api/folders").folders
 
+    /**
+     * GET a file's bytes: [path] is a `download_url` / `preview_url` from a listing (relative to the
+     * server). [from] > 0 asks for the rest only (`Range`, docs/api.md §3). The caller closes the response.
+     */
+    fun download(path: String, from: Long = 0): Response {
+        val request = Request.Builder().url(baseUrl.resolve(path) ?: throw IllegalArgumentException(path))
+        if (token != null) request.header("Authorization", "Bearer $token")
+        if (from > 0) request.header("Range", "bytes=$from-")
+        val response = http.newCall(request.build()).execute()
+        if (!response.isSuccessful) {
+            val text = response.use { it.body.string() }
+            throw error(response, text)
+        }
+        return response
+    }
+
     // ---- chunked, resumable uploads
 
     fun startUpload(name: String, size: Long, folderId: Long?): UploadStart =
