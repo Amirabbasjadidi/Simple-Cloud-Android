@@ -129,6 +129,13 @@ class ApiClient(
         return response
     }
 
+    /**
+     * Stores a thumbnail drawn on the phone for a PDF or video (page 1 / a frame): a JPEG of at most
+     * 300 KB, or empty = "nothing to show" so nobody tries again. Returns the new `thumb` (ready / none).
+     */
+    fun putThumb(fileId: Long, jpeg: ByteArray): String =
+        call<ThumbStored>(Request.Builder().url(url("files/$fileId/thumb")).put(jpeg.toRequestBody(JPEG))).thumb
+
     // ---- chunked, resumable uploads
 
     fun startUpload(name: String, size: Long, folderId: Long?): UploadStart =
@@ -207,6 +214,7 @@ class ApiClient(
         }
         private val JSON = "application/json".toMediaType()
         private val OCTET_STREAM = "application/octet-stream".toMediaType()
+        private val JPEG = "image/jpeg".toMediaType()
 
         private val defaultHttp = OkHttpClient.Builder()
             .connectTimeout(15, TimeUnit.SECONDS)

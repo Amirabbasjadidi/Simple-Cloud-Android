@@ -56,13 +56,7 @@ fun ImageViewer(name: String, previewUrl: String, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
     WhiteSystemBarIcons()
     val context = LocalContext.current
-    val session = Account.session.value ?: return
-    val request = remember(previewUrl) {
-        ImageRequest.Builder(context)
-            .data(session.server.toHttpUrl().resolve(previewUrl).toString())
-            .httpHeaders(NetworkHeaders.Builder().set("Authorization", "Bearer ${session.token}").build())
-            .build()
-    }
+    val request = remember(previewUrl) { serverImage(context, previewUrl) } ?: return
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     var loading by remember { mutableStateOf(true) }
@@ -106,4 +100,13 @@ fun ImageViewer(name: String, previewUrl: String, onBack: () -> Unit) {
                 style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
+}
+
+/** A Coil request for an image on the paired server ([path] like `/files/18/preview`), with the token; null when not paired. */
+fun serverImage(context: android.content.Context, path: String): ImageRequest? {
+    val session = Account.session.value ?: return null
+    return ImageRequest.Builder(context)
+        .data(session.server.toHttpUrl().resolve(path).toString())
+        .httpHeaders(NetworkHeaders.Builder().set("Authorization", "Bearer ${session.token}").build())
+        .build()
 }

@@ -16,6 +16,9 @@ import android.icu.util.ULocale
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -472,7 +475,15 @@ private fun FileRow(
         file.viaLink -> " · " + stringResource(R.string.via_link)
         else -> ""
     }
+    // The web's thumbs: images themselves (Coil decodes them at tile size), else a ready thumbnail;
+    // audio covers are read by the server on the first request ("missing").
+    val thumbnail = when {
+        file.viewable -> file.previewUrl
+        file.thumb == "ready" || (file.thumb == "missing" && file.previewKind == "audio") -> file.thumbUrl
+        else -> null
+    }
     ItemRow(
+        thumbnail = thumbnail,
         icon = Kind.of(file.mimeType).icon,
         iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
         name = file.name,
@@ -498,6 +509,7 @@ private fun FileRow(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ItemRow(
+    thumbnail: String? = null,
     icon: Int,
     iconTint: androidx.compose.ui.graphics.Color,
     name: String,
@@ -524,7 +536,16 @@ private fun ItemRow(
         Box(
             Modifier.size(40.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(Dimens.radius)),
             contentAlignment = Alignment.Center,
-        ) { Icon(painterResource(icon), null, Modifier.size(24.dp), tint = iconTint) }
+        ) {
+            Icon(painterResource(icon), null, Modifier.size(24.dp), tint = iconTint)
+            // Drawn over the icon; if it fails to load nothing is drawn and the icon shows, like the web's onerror.
+            if (thumbnail != null) {
+                val context = LocalContext.current
+                remember(thumbnail) { serverImage(context, thumbnail) }?.let {
+                    AsyncImage(it, null, Modifier.matchParentSize().clip(RoundedCornerShape(Dimens.radius)), contentScale = ContentScale.Crop)
+                }
+            }
+        }
         Column(Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             // Size and date matter: two lines so large text still shows them.
