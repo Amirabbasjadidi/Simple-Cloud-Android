@@ -136,6 +136,36 @@ class ApiClient(
     fun putThumb(fileId: Long, jpeg: ByteArray): String =
         call<ThumbStored>(Request.Builder().url(url("files/$fileId/thumb")).put(jpeg.toRequestBody(JPEG))).thumb
 
+    // ---- share links and upload links (docs/api.md §6); null options = none
+
+    /** A link to a file ([folder] false) or a whole folder. */
+    fun createShare(id: Long, folder: Boolean, expiresHours: Int?, password: String, maxDownloads: Int?, loginRequired: Boolean): Share =
+        post<ShareCreated>("api/${if (folder) "folders" else "files"}/$id/shares", buildJsonObject {
+            put("expires_hours", expiresHours); put("password", password)
+            put("max_downloads", maxDownloads); put("login_required", loginRequired)
+        }).share
+
+    /** All share links, or those of one file / folder. */
+    fun shares(id: Long? = null, folder: Boolean = false): List<Share> = get<ShareList>("api/shares") {
+        if (id != null) addQueryParameter(if (folder) "folder_id" else "file_id", id.toString())
+    }.shares
+
+    fun revokeShare(id: Long) = delete("api/shares/$id")
+
+    /** Others upload into [folderId] (null = My files). */
+    fun createUploadLink(folderId: Long?, expiresHours: Int?, password: String, maxFiles: Int?, loginRequired: Boolean): UploadLink =
+        post<LinkCreated>("api/upload-links", buildJsonObject {
+            put("folder_id", folderId); put("expires_hours", expiresHours); put("password", password)
+            put("max_files", maxFiles); put("login_required", loginRequired)
+        }).link
+
+    /** All upload links ([all]), or those of one folder (null = My files). */
+    fun uploadLinks(folderId: Long? = null, all: Boolean = false): List<UploadLink> = get<LinkList>("api/upload-links") {
+        if (!all) addQueryParameter("folder_id", folderId?.toString() ?: "root")
+    }.links
+
+    fun revokeUploadLink(id: Long) = delete("api/upload-links/$id")
+
     // ---- chunked, resumable uploads
 
     fun startUpload(name: String, size: Long, folderId: Long?): UploadStart =

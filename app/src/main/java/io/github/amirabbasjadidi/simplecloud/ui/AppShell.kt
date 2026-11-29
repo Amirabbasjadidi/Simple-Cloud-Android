@@ -38,6 +38,9 @@ import io.github.amirabbasjadidi.simplecloud.files.FolderScreen
 import io.github.amirabbasjadidi.simplecloud.files.ImageViewer
 import io.github.amirabbasjadidi.simplecloud.files.TrashScreen
 import io.github.amirabbasjadidi.simplecloud.files.PreviewScreen
+import io.github.amirabbasjadidi.simplecloud.files.LinkFormScreen
+import io.github.amirabbasjadidi.simplecloud.files.LinkTarget
+import io.github.amirabbasjadidi.simplecloud.files.LinksScreen
 import io.github.amirabbasjadidi.simplecloud.api.ApiClient
 import io.github.amirabbasjadidi.simplecloud.api.FileItem
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -55,6 +58,8 @@ import kotlinx.serialization.Serializable
 @Serializable data class ImageRoute(val name: String, val previewUrl: String)
 @Serializable object TrashRoute
 @Serializable data class PreviewRoute(val file: String) // the FileItem as JSON
+@Serializable data class LinkRoute(val target: String) // a LinkTarget as JSON
+@Serializable object LinksRoute
 @Serializable object TransfersRoute
 @Serializable object SettingsRoute // the Settings tab: settings and the backup screen
 @Serializable object SettingsHomeRoute
@@ -91,12 +96,18 @@ fun AppShell() {
                         onViewImage = { nav.navigate(ImageRoute(it.name, it.previewUrl)) },
                         onOpenTrash = { nav.navigate(TrashRoute) { launchSingleTop = true } },
                         onPreview = { nav.navigate(PreviewRoute(ApiClient.json.encodeToString(FileItem.serializer(), it))) },
+                        onLink = { nav.navigate(LinkRoute(ApiClient.json.encodeToString(LinkTarget.serializer(), it))) },
+                        onOpenLinks = { nav.navigate(LinksRoute) { launchSingleTop = true } },
                     )
                 }
                 composable<PreviewRoute> { entry ->
                     val file = ApiClient.json.decodeFromString(FileItem.serializer(), entry.toRoute<PreviewRoute>().file)
                     PreviewScreen(file, onBack = { nav.popBackStack() })
                 }
+                composable<LinkRoute> { entry ->
+                    LinkFormScreen(ApiClient.json.decodeFromString(LinkTarget.serializer(), entry.toRoute<LinkRoute>().target), onBack = { nav.popBackStack() })
+                }
+                composable<LinksRoute> { LinksScreen(bottomBar = { if (!wide) BottomBar(nav) }, onBack = { nav.popBackStack() }) }
                 composable<TrashRoute> { TrashScreen(bottomBar = { if (!wide) BottomBar(nav) }, onBack = { nav.popBackStack() }) }
                 composable<ImageRoute> { entry ->
                     val image = entry.toRoute<ImageRoute>()

@@ -115,6 +115,8 @@ fun FolderScreen(
     onViewImage: (FileItem) -> Unit,
     onOpenTrash: () -> Unit,
     onPreview: (FileItem) -> Unit,
+    onLink: (LinkTarget) -> Unit,
+    onOpenLinks: () -> Unit,
 ) {
     val context = LocalContext.current
     val model: FolderModel = viewModel(key = "folder-$folderId") { FolderModel(context.applicationContext as Application, folderId) }
@@ -216,6 +218,10 @@ fun FolderScreen(
                 IconButton(onClick = { moreMenu = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.more_actions)) }
                 DropdownMenu(moreMenu, onDismissRequest = { moreMenu = false }) {
                     MenuItem(R.string.new_folder, R.drawable.ic_folder_plus) { moreMenu = false; dialog = Dialog.NewFolder }
+                    // The web's toolbar "Upload link" (this folder) and its Shares page.
+                    val here = folderName ?: stringResource(R.string.my_files)
+                    MenuItem(R.string.upload_link, R.drawable.ic_upload) { moreMenu = false; onLink(LinkTarget(true, folderId, true, here)) }
+                    MenuItem(R.string.shared_links, R.drawable.ic_link) { moreMenu = false; onOpenLinks() }
                     MenuItem(R.string.trash, R.drawable.ic_trash) { moreMenu = false; onOpenTrash() }
                 }
             }
@@ -250,7 +256,7 @@ fun FolderScreen(
                     }
                 }, onSave = saveFile,
                 onZip = { folder -> saveZip(emptyList(), listOf(folder.id), folder.name + ".zip") },
-                onUpload = pickFiles, onDialog = { dialog = it })
+                onUpload = pickFiles, onDialog = { dialog = it }, onLink = onLink)
         }
     }
 
@@ -306,6 +312,7 @@ private fun Content(
     onZip: (Folder) -> Unit,
     onUpload: () -> Unit,
     onDialog: (Dialog) -> Unit,
+    onLink: (LinkTarget) -> Unit,
 ) {
     val state = model.state
     val selecting = model.selected.isNotEmpty()
@@ -354,6 +361,8 @@ private fun Content(
                         FolderRow(folder, onOpenFolder, selected = if (selecting) key in model.selected else null, onSelect = { model.toggle(key) }) {
                             MenuItem(R.string.select, R.drawable.ic_check) { it(); model.toggle(key) }
                             MenuItem(R.string.download_zip, R.drawable.ic_archive) { it(); onZip(folder) }
+                            MenuItem(R.string.share, R.drawable.ic_link) { it(); onLink(LinkTarget(false, folder.id, true, folder.name)) }
+                            MenuItem(R.string.upload_link, R.drawable.ic_upload) { it(); onLink(LinkTarget(true, folder.id, true, folder.name)) }
                             MenuItem(R.string.rename, R.drawable.ic_edit) { it(); onDialog(Dialog.Rename(t)) }
                             MenuItem(R.string.move, R.drawable.ic_move) { it(); onDialog(Dialog.Move(listOf(t))) }
                             MenuItem(R.string.delete, R.drawable.ic_trash, danger = true) { it(); onDialog(Dialog.DeleteFolder(t)) }
@@ -365,6 +374,7 @@ private fun Content(
                         FileRow(file, onOpen = { onOpen(file) }, onSave = { onSave(file) },
                             selected = if (selecting) key in model.selected else null, onSelect = { model.toggle(key) }) {
                             MenuItem(R.string.select, R.drawable.ic_check) { it(); model.toggle(key) }
+                            MenuItem(R.string.share, R.drawable.ic_link) { it(); onLink(LinkTarget(false, file.id, false, file.name)) }
                             MenuItem(R.string.rename, R.drawable.ic_edit) { it(); onDialog(Dialog.Rename(t)) }
                             MenuItem(R.string.move, R.drawable.ic_move) { it(); onDialog(Dialog.Move(listOf(t))) }
                             MenuItem(R.string.delete, R.drawable.ic_trash, danger = true) { it(); model.trash(file) }
@@ -560,12 +570,19 @@ internal fun sizeText(bytes: Long): String {
 
 /** The web shows toLocaleString(): in Persian that is the Persian calendar with Persian digits (ICU's default for fa). */
 @Composable
-private fun formatDate(createdAt: String): String {
+private fun formatDate(createdAt: String): String =
+    parseUtc(createdAt)?.let { dateFormat().format(Date.from(it)) } ?: createdAt
+
+/** A Unix-seconds time (expires_at…) the same way. */
+@Composable
+internal fun formatEpoch(seconds: Double): String = dateFormat().format(Date((seconds * 1000).toLong()))
+
+@Composable
+private fun dateFormat(): DateFormat {
     val locale = LocalConfiguration.current.locales[0]
-    val format = remember(locale) {
+    return remember(locale) {
         // Browsers use the Persian calendar for "fa"; Android's ICU needs it asked for explicitly.
         val uLocale = if (locale.language == "fa") ULocale("fa_IR@calendar=persian") else ULocale.forLocale(locale)
         DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, uLocale)
     }
-    return parseUtc(createdAt)?.let { format.format(Date.from(it)) } ?: createdAt
 }

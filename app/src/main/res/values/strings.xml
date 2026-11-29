@@ -58,7 +58,7 @@
     <string name="loading">در حال بارگذاری…</string>
     <string name="open">باز کردن</string>
     <string name="download">دانلود</string>
-    <string name="uploaded_by">آپلود توسط %1$s</string>
+    <string name="uploaded_by">آپلود توسط \u2068%1$s\u2069</string>
     <string name="via_link">با لینک آپلود</string>
     <string name="unit_b">بایت</string>
     <string name="unit_kb">کیلوبایت</string>
@@ -106,7 +106,7 @@
         <item quantity="one">%1$d فایل · %2$s که هنوز از فضای شما کم می‌کند</item>
         <item quantity="other">%1$d فایل · %2$s که هنوز از فضای شما کم می‌کند</item>
     </plurals>
-    <string name="trash_from">از: %1$s</string>
+    <string name="trash_from">از: \u2068%1$s\u2069</string>
     <plurals name="trash_days_left">
         <item quantity="one">%1$d روز تا حذف همیشگی</item>
         <item quantity="other">%1$d روز تا حذف همیشگی</item>
@@ -147,6 +147,60 @@
     <string name="open_with">باز کردن با برنامهٔ دیگر</string> <!-- app-only -->
     <string name="page_of">صفحهٔ %1$d از %2$d</string>
     <string name="text_truncated">فقط ۲۵۶ کیلوبایت اول نمایش داده می‌شود. برای دیدن همه، فایل را دانلود کنید.</string>
+    <!-- share links and upload links (website terms) -->
+    <string name="share">اشتراک‌گذاری</string>
+    <string name="upload_link">لینک آپلود</string>
+    <string name="shared_links">پیوندهای اشتراکی</string>
+    <string name="download_links">لینک‌های دانلود</string>
+    <string name="upload_links">لینک‌های آپلود</string>
+    <string name="existing_links">پیوندهای موجود</string>
+    <string name="upload_link_intro">هر کس این لینک را داشته باشد می‌تواند در این پوشه فایل آپلود کند. فایل‌ها از فضای شما کم می‌کنند و اگر ورود را اجباری کنید، می‌بینید هر فایل را چه کسی آپلود کرده.</string>
+    <string name="share_folder_hint">همهٔ فایل‌های این پوشه (همراه زیرپوشه‌ها) را می‌شود دید و دانلود کرد، تک‌تک یا یکجا به‌صورت ZIP. محدودیت دانلود تعداد افراد را می‌شمارد: هر نفر یک بار حساب می‌شود.</string>
+    <string name="link_expires">انقضای پیوند</string>
+    <string name="expiry_never">هرگز</string>
+    <string name="expiry_1h">پس از ۱ ساعت</string>
+    <string name="expiry_1d">پس از ۱ روز</string>
+    <string name="expiry_7d">پس از ۷ روز</string>
+    <string name="expiry_30d">پس از ۳۰ روز</string>
+    <string name="password_optional">گذرواژه (اختیاری)</string>
+    <string name="download_limit_optional">سقف دانلود (اختیاری)</string>
+    <string name="file_limit_optional">حداکثر تعداد فایل (اختیاری)</string>
+    <string name="unlimited">نامحدود</string>
+    <string name="only_signed_in">فقط کاربران واردشده</string>
+    <string name="share_login_hint">کسانی که روی این سرور حساب کاربری ندارند نمی‌توانند آن را دانلود کنند.</string>
+    <string name="link_login_hint">در این حالت کنار هر فایل نام کاربری آپلودکننده نشان داده می‌شود.</string>
+    <string name="create_link">ساخت پیوند</string>
+    <string name="link_copied">پیوند کپی شد.</string>
+    <string name="copy_link">کپی پیوند</string>
+    <string name="revoke">لغو</string>
+    <string name="revoke_title">پیوند لغو شود؟</string>
+    <string name="revoke_share_text">کسانی که این پیوند را دارند دیگر نمی‌توانند فایل را دانلود کنند.</string>
+    <string name="revoke_upload_text">دیگر کسی نمی‌تواند با این لینک آپلود کند. فایل‌هایی که قبلاً آپلود شده‌اند می‌مانند.</string>
+    <string name="link_revoked">پیوند لغو شد.</string>
+    <string name="no_shares">هنوز فایلی به اشتراک نگذاشته‌اید. در مدیریت فایل از «اشتراک‌گذاری» استفاده کنید.</string>
+    <string name="no_upload_links">هنوز لینک آپلودی نساخته‌اید. از «لینک آپلود» در صفحهٔ فایل‌ها استفاده کنید.</string>
+    <string name="expired">منقضی شده</string>
+    <string name="expires_at">انقضا %1$s</string>
+    <string name="never_expires">بدون انقضا</string>
+    <string name="password">گذرواژه</string>
+    <string name="signed_in_only">فقط کاربران واردشده</string>
+    <string name="link_into">مقصد: \u2068%1$s\u2069</string>
+    <plurals name="downloads">
+        <item quantity="one">%1$d دانلود</item>
+        <item quantity="other">%1$d دانلود</item>
+    </plurals>
+    <plurals name="downloads_of">
+        <item quantity="one">%1$d/%2$d دانلود</item>
+        <item quantity="other">%1$d/%2$d دانلود</item>
+    </plurals>
+    <plurals name="files_count">
+        <item quantity="one">%1$d فایل</item>
+        <item quantity="other">%1$d فایل</item>
+    </plurals>
+    <plurals name="files_of">
+        <item quantity="one">%1$d/%2$d فایل</item>
+        <item quantity="other">%1$d/%2$d فایل</item>
+    </plurals>
     <!-- uploads (terms from the website unless marked) -->
     <string name="upload">بارگذاری</string>
     <string name="upload_files">بارگذاری فایل‌ها</string>

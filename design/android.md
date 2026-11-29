@@ -158,6 +158,21 @@ Status-bar icons are white while it is open. If camera access is denied: a messa
   Other files download with a progress dialog and open in another app; the download button saves a
   copy where the user picks.
 
+### Share links and upload links (Files tab)
+The web's share dialog and upload-link dialog become a screen each (more room than a dialog on a
+phone): file/folder row menu «اشتراک‌گذاری», folder row menu and the top-bar menu «لینک آپلود» (the
+folder being viewed). Under the title, the item's name; for folders and upload links the web's hint
+as an info alert. «انقضای پیوند» as a radio list (the web's select; preselected like the web: 1 day
+for shares, 7 days for upload links), password (LTR, hidden), the limit (digits only, «نامحدود»
+placeholder), «فقط کاربران واردشده» as a whole-row checkbox with the web's hint, then a full-width
+primary «ساخت پیوند». A new link is copied at once, like the web; on Android 13+ the system shows
+its own "copied" confirmation, so the snackbar «پیوند کپی شد.» only appears on older versions. Then
+«پیوندهای موجود»: the web's details line, «کپی پیوند» (`.btn`, disabled when expired) and «لغو»
+(danger text, confirmed with the web's texts). The form pads for the keyboard (`imePadding`).
+«پیوندهای اشتراکی» (top-bar menu) is the web's Shares page: «لینک‌های دانلود» and «لینک‌های آپلود»
+with names, empty texts and the same actions. Names inside sentences («مقصد: …», «از: …», «آپلود
+توسط …») are bidi-isolated so a Latin name doesn't reorder the Persian line.
+
 ### Trash («سطل زباله», Files tab → top bar menu)
 The web's Trash page as a screen in the Files tab (back returns to the folder): the intro with the
 number of days (taken from the files' own `purge_at − deleted_at`, the API has no setting for it),
