@@ -118,9 +118,23 @@ Status-bar icons are white while it is open. If camera access is denied: a messa
 - Move is the web's move dialog: «انتقال «name»», every folder by full path as a radio list (a
   folder can't go into itself or its subfolders), the current folder preselected; «انتقال» is
   enabled once another folder is chosen. After any change every open folder reloads.
+- Delete (last menu entry, danger colour like `.menu-item.danger`): a file goes to the trash at
+  once and a snackbar ««name» به سطل زباله رفت.» offers «برگرداندن» (the web's 8 s toast; here
+  Material's long duration). A folder asks first («پوشه حذف شود؟», danger «حذف»).
+- Sentences that start with a quoted name begin with a direction mark (RLM in Persian, LRM in
+  English): Android picks a paragraph's direction from its first strong letter and ignores the
+  bidi isolates, so a Latin name would otherwise turn a Persian sentence left-to-right.
 - Images open in a full-screen viewer (dark in both themes, pinch / double-tap zoom). Other files
   download with a progress dialog and open in another app; the download button saves a copy where
   the user picks.
+
+### Trash («سطل زباله», Files tab → top bar menu)
+The web's Trash page as a screen in the Files tab (back returns to the folder): the intro with the
+number of days (taken from the files' own `purge_at − deleted_at`, the API has no setting for it),
+«n فایل · size که هنوز از فضای شما کم می‌کند», and «خالی کردن سطل زباله» as a danger text button.
+Each row: name, «size · از: path · n روز تا حذف همیشگی», then «بازگرداندن» (`.btn` with the refresh
+icon) and «حذف همیشگی» (danger text). Delete forever and empty ask first with the web's texts. An
+empty trash shows the trash icon, «سطل زباله خالی است.» and «رفتن به فایل‌ها». Pull to refresh.
 
 ### Uploads (Transfers tab, app-only)
 - Files tab: an upload button in the top bar, and «بارگذاری فایل‌ها» on empty folders (the web's

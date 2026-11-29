@@ -43,7 +43,9 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -101,6 +103,7 @@ fun FolderScreen(
     onCrumb: (Crumb?) -> Unit,
     onOpenFolder: (Folder) -> Unit,
     onViewImage: (FileItem) -> Unit,
+    onOpenTrash: () -> Unit,
 ) {
     val context = LocalContext.current
     val model: FolderModel = viewModel(key = "folder-$folderId") { FolderModel(context.applicationContext as Application, folderId) }
@@ -136,10 +139,16 @@ fun FolderScreen(
     }
 
     val noApp = stringResource(R.string.no_app_for_file)
+    val undo = stringResource(R.string.undo)
     LaunchedEffect(model.event) {
         when (val e = model.event) {
             is FolderModel.Event.Open -> if (!openWithOtherApp(context, e.file, e.local)) snackbar.showSnackbar(noApp)
             is FolderModel.Event.Message -> snackbar.showSnackbar(e.text)
+            // The web's toast with "Undo" (8 s); Long here, and it stays while TalkBack reads it.
+            is FolderModel.Event.Trashed -> {
+                val result = snackbar.showSnackbar(resources.getString(R.string.trashed, e.file.name), undo, duration = SnackbarDuration.Long)
+                if (result == SnackbarResult.ActionPerformed) model.restore(e.file)
+            }
             null -> {}
         }
         model.event = null
@@ -173,6 +182,7 @@ fun FolderScreen(
                 IconButton(onClick = { moreMenu = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.more_actions)) }
                 DropdownMenu(moreMenu, onDismissRequest = { moreMenu = false }) {
                     MenuItem(R.string.new_folder, R.drawable.ic_folder_plus) { moreMenu = false; dialog = Dialog.NewFolder }
+                    MenuItem(R.string.trash, R.drawable.ic_trash) { moreMenu = false; onOpenTrash() }
                 }
             }
         },
@@ -222,6 +232,10 @@ fun FolderScreen(
         is Dialog.Move -> MoveDialog(d.target, onDismiss = close) { to ->
             model.change(R.string.moved) { if (d.target.isFolder) it.moveFolder(d.target.id, to) else it.moveFile(d.target.id, to) }
         }
+        is Dialog.DeleteFolder -> ConfirmDialog(
+            title = stringResource(R.string.delete_folder_title), text = stringResource(R.string.delete_folder_text, d.target.name),
+            confirm = stringResource(R.string.delete), onDismiss = close,
+        ) { model.change(R.string.folder_deleted) { it.deleteFolder(d.target.id) } }
         null -> {}
     }
 
@@ -297,6 +311,7 @@ private fun Content(
                         FolderRow(folder, onOpenFolder) {
                             MenuItem(R.string.rename, R.drawable.ic_edit) { it(); onDialog(Dialog.Rename(t)) }
                             MenuItem(R.string.move, R.drawable.ic_move) { it(); onDialog(Dialog.Move(t)) }
+                            MenuItem(R.string.delete, R.drawable.ic_trash, danger = true) { it(); onDialog(Dialog.DeleteFolder(t)) }
                         }
                     }
                     items(listing.files, key = { "f${it.id}" }) { file ->
@@ -304,6 +319,7 @@ private fun Content(
                         FileRow(file, onOpen = { if (file.viewable) onViewImage(file) else model.open(file) }, onSave = { onSave(file) }) {
                             MenuItem(R.string.rename, R.drawable.ic_edit) { it(); onDialog(Dialog.Rename(t)) }
                             MenuItem(R.string.move, R.drawable.ic_move) { it(); onDialog(Dialog.Move(t)) }
+                            MenuItem(R.string.delete, R.drawable.ic_trash, danger = true) { it(); model.trash(file) }
                         }
                     }
                 }
@@ -340,6 +356,7 @@ sealed interface Dialog {
     data object NewFolder : Dialog
     data class Rename(val target: Target) : Dialog
     data class Move(val target: Target) : Dialog
+    data class DeleteFolder(val target: Target) : Dialog // files go to the trash without asking; folders ask
 }
 
 /** One entry of a menu, with the web's icon; [danger] entries use the danger colour like `.menu-item.danger`. */
@@ -433,7 +450,7 @@ private fun ItemRow(
 }
 
 @Composable
-private fun sizeText(bytes: Long): String {
+internal fun sizeText(bytes: Long): String {
     val units = listOf(R.string.unit_b, R.string.unit_kb, R.string.unit_mb, R.string.unit_gb, R.string.unit_tb).map { stringResource(it) }
     return formatBytes(bytes, units, LocalConfiguration.current.locales[0])
 }

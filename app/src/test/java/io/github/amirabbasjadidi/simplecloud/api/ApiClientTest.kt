@@ -229,6 +229,23 @@ class ApiClientTest {
         assertEquals("""{"name":"گزارش.pdf"}""", request().body!!.utf8())
     }
 
+    @Test fun trashListRestoreEmpty() {
+        respond(200, """{"files": [{"id": 18, "name": "a.jpg", "size": 10, "mime_type": "image/jpeg",
+            "deleted_at": 1764400000.5, "purge_at": 1766992000.5, "folder": "Photos / 2026"}], "total_size": 10}""") // trash.list_trash
+        val trash = api.trash()
+        assertEquals(TrashItem(18, "a.jpg", 10, "image/jpeg", 1764400000.5, 1766992000.5, "Photos / 2026"), trash.files.single())
+        assertEquals(10L, trash.totalSize)
+        request()
+        respond(200, """{"success": true, "folder_id": null, "name": "a (1).jpg"}""") // trash.restore
+        assertEquals(Restored(null, "a (1).jpg"), api.restore(18))
+        assertEquals("/api/trash/18/restore", request().url.encodedPath)
+        respond(200, """{"success": true, "deleted": 3}""") // trash.empty_trash
+        assertEquals(3, api.emptyTrash())
+        val req = request()
+        assertEquals("DELETE", req.method)
+        assertEquals("/api/trash", req.url.encodedPath)
+    }
+
     @Test fun ignoresUnknownFields() {
         respond(200, """{"folders": [{"id": 1, "name": "A", "parent_id": null, "created_at": "x", "color": "red"}], "extra": 1}""")
         assertEquals(listOf(Folder(1, "A", null, "x")), api.folders())

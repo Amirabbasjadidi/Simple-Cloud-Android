@@ -62,6 +62,27 @@ internal data class FolderList(val folders: List<Folder>)
 @Serializable
 internal data class FolderCreated(val folder: Folder)
 
+/** A file in the trash: [folder] is the path it came from ("" = My files); times are Unix seconds. */
+@Serializable
+data class TrashItem(
+    val id: Long,
+    val name: String,
+    val size: Long,
+    val mimeType: String,
+    val deletedAt: Double,
+    val purgeAt: Double,
+    val folder: String = "",
+)
+
+@Serializable
+data class Trash(val files: List<TrashItem> = emptyList(), val totalSize: Long = 0)
+
+@Serializable
+data class Restored(val folderId: Long? = null, val name: String)
+
+@Serializable
+internal data class Emptied(val deleted: Int)
+
 /** POST /api/uploads. A 0-byte file is complete at once: `file` is set. */
 @Serializable
 data class UploadStart(val uploadId: String, val chunkSize: Long, val received: Long, val file: FileItem? = null)

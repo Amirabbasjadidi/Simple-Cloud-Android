@@ -105,6 +105,39 @@ fun NameDialog(
 }
 
 /**
+ * The web's `SC.confirm` with `danger: true`: [confirm] in the danger colour. [onConfirm] returns
+ * the server's error (shown in the dialog, which stays open) or null when done.
+ */
+@Composable
+fun ConfirmDialog(title: String, text: String, confirm: String, onDismiss: () -> Unit, onConfirm: suspend () -> String?) {
+    var error by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(Dimens.radiusLg),
+        title = { Text(title) },
+        text = {
+            Column {
+                error?.let { ErrorAlert(it, Modifier.padding(bottom = Dimens.space2)) }
+                Text(text)
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !busy, onClick = {
+                busy = true
+                scope.launch {
+                    error = onConfirm()
+                    busy = false
+                    if (error == null) onDismiss()
+                }
+            }) { Text(confirm, color = MaterialTheme.colorScheme.error) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/**
  * The web's move dialog: every folder by its full path (a folder can't go into itself), the current
  * one preselected. [onConfirm] gets the chosen folder (null = My files) and returns an error or null.
  */
