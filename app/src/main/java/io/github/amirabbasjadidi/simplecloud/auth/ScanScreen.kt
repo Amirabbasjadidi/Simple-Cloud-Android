@@ -46,18 +46,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
-import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.amirabbasjadidi.simplecloud.R
 import io.github.amirabbasjadidi.simplecloud.ui.AppButton
+import io.github.amirabbasjadidi.simplecloud.ui.WhiteSystemBarIcons
 import io.github.amirabbasjadidi.simplecloud.ui.theme.Dimens
 import zxingcpp.BarcodeReader
 import java.util.concurrent.Executors
@@ -88,7 +87,7 @@ fun ScanScreen(onResult: (String) -> Unit, onClose: () -> Unit) {
         granted = hasCamera()
         onPauseOrDispose {}
     }
-    LightStatusBarIcons()
+    WhiteSystemBarIcons()
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (granted) {
@@ -181,18 +180,5 @@ private fun CameraDenied(modifier: Modifier) {
                 activity?.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", activity.packageName, null)))
             },
         ) { Text(stringResource(R.string.open_app_settings)) }
-    }
-}
-
-/** White status-bar icons over the camera in the light theme too; restored when the scanner closes. */
-@Composable
-private fun LightStatusBarIcons() {
-    val view = LocalView.current
-    val activity = LocalActivity.current ?: return
-    DisposableEffect(Unit) {
-        val bars = WindowCompat.getInsetsController(activity.window, view)
-        val before = bars.isAppearanceLightStatusBars
-        bars.isAppearanceLightStatusBars = false
-        onDispose { bars.isAppearanceLightStatusBars = before }
     }
 }

@@ -1,0 +1,349 @@
+package io.github.amirabbasjadidi.simplecloud.files
+
+import android.app.Application
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.icu.text.DateFormat
+import android.icu.util.ULocale
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.amirabbasjadidi.simplecloud.R
+import io.github.amirabbasjadidi.simplecloud.api.Crumb
+import io.github.amirabbasjadidi.simplecloud.api.FileItem
+import io.github.amirabbasjadidi.simplecloud.api.Folder
+import io.github.amirabbasjadidi.simplecloud.ui.AppButton
+import io.github.amirabbasjadidi.simplecloud.ui.EmptyState
+import io.github.amirabbasjadidi.simplecloud.ui.ErrorAlert
+import io.github.amirabbasjadidi.simplecloud.ui.TabScreen
+import io.github.amirabbasjadidi.simplecloud.ui.theme.Dimens
+import io.github.amirabbasjadidi.simplecloud.ui.theme.SimpleCloudTheme
+import java.util.Date
+
+/**
+ * One folder of "My files" (null = the root): search across all folders, the website's six sort
+ * orders, pull to refresh, folders then files. Tapping a folder opens it, an image opens the viewer,
+ * any other file is downloaded and opened with another app; the download button saves a copy.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FolderScreen(
+    folderId: Long?,
+    folderName: String?,
+    bottomBar: @Composable () -> Unit,
+    onBack: (() -> Unit)?,
+    onCrumb: (Crumb?) -> Unit,
+    onOpenFolder: (Folder) -> Unit,
+    onViewImage: (FileItem) -> Unit,
+) {
+    val context = LocalContext.current
+    val model: FolderModel = viewModel(key = "folder-$folderId") { FolderModel(context.applicationContext as Application, folderId) }
+    val state = model.state
+    val snackbar = remember { SnackbarHostState() }
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var sortMenu by remember { mutableStateOf(false) }
+
+    // "Save": the picker gets the file's own type and name.
+    var saving by remember { mutableStateOf<FileItem?>(null) }
+    val saveLauncher = rememberLauncherForActivityResult(object : ActivityResultContracts.CreateDocument("*/*") {
+        override fun createIntent(context: Context, input: String) =
+            super.createIntent(context, input).setType(saving?.mimeType ?: "application/octet-stream")
+    }) { uri -> saving?.let { file -> if (uri != null) model.save(file, uri) }; saving = null }
+
+    val noApp = stringResource(R.string.no_app_for_file)
+    LaunchedEffect(model.event) {
+        when (val e = model.event) {
+            is FolderModel.Event.Open -> if (!openWithOtherApp(context, e.file, e.local)) snackbar.showSnackbar(noApp)
+            is FolderModel.Event.Message -> snackbar.showSnackbar(e.text)
+            null -> {}
+        }
+        model.event = null
+    }
+
+    TabScreen(
+        title = folderName ?: stringResource(R.string.my_files),
+        bottomBar = bottomBar,
+        navigationIcon = {
+            if (onBack != null) IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
+        },
+        actions = {
+            IconButton(onClick = { searching = !searching; if (!searching) model.search("") }) {
+                Icon(painterResource(if (searching) R.drawable.ic_x else R.drawable.ic_search),
+                    stringResource(if (searching) R.string.close else R.string.search))
+            }
+            Box {
+                IconButton(onClick = { sortMenu = true }) { Icon(painterResource(R.drawable.ic_sort), stringResource(R.string.sort)) }
+                DropdownMenu(sortMenu, onDismissRequest = { sortMenu = false }) {
+                    Sort.entries.forEach { option ->
+                        DropdownMenuItem(
+                            text = { Text(stringResource(option.label)) },
+                            leadingIcon = { RadioButton(selected = option == model.sort, onClick = null) },
+                            onClick = { sortMenu = false; model.sortBy(option) },
+                        )
+                    }
+                }
+            }
+        },
+        snackbarHost = snackbar,
+    ) { padding ->
+        Column(Modifier.padding(padding).fillMaxSize()) {
+            if (searching) {
+                val focus = remember { FocusRequester() }
+                LaunchedEffect(Unit) { focus.requestFocus() } // opening search brings up the keyboard
+                OutlinedTextField(
+                    value = model.query,
+                    onValueChange = model::search,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = Dimens.space4, vertical = Dimens.space2).focusRequester(focus),
+                    label = { Text(stringResource(R.string.search)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(Dimens.radius),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    // Names can be Persian or Latin: each query is laid out in its own direction.
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
+                )
+            } else {
+                state.listing?.breadcrumbs?.takeIf { it.isNotEmpty() }?.let { Breadcrumbs(it, onCrumb) }
+            }
+            Content(model, onOpenFolder, onViewImage, onSave = { file -> saving = file; saveLauncher.launch(file.name) })
+        }
+    }
+
+    model.transfer?.let { t ->
+        AlertDialog(
+            onDismissRequest = {},
+            shape = RoundedCornerShape(Dimens.radiusLg),
+            title = { Text(stringResource(R.string.downloading)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Dimens.space3)) {
+                    Text(t.file.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    LinearProgressIndicator(progress = { t.progress }, modifier = Modifier.fillMaxWidth())
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = model::cancelTransfer) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Content(model: FolderModel, onOpenFolder: (Folder) -> Unit, onViewImage: (FileItem) -> Unit, onSave: (FileItem) -> Unit) {
+    val state = model.state
+    val listing = state.listing
+    when {
+        listing == null && state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            val loading = stringResource(R.string.loading)
+            CircularProgressIndicator(Modifier.semantics { contentDescription = loading })
+        }
+        listing == null -> Column(
+            Modifier.fillMaxSize().padding(Dimens.space4),
+            verticalArrangement = Arrangement.spacedBy(Dimens.space4, Alignment.CenterVertically),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Icon(painterResource(R.drawable.ic_alert), null, Modifier.size(56.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.load_failed) + "\n" + state.error.orEmpty(), textAlign = TextAlign.Center,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            AppButton(onClick = { model.load() }) {
+                Icon(painterResource(R.drawable.ic_refresh), null, Modifier.size(20.dp))
+                Text(stringResource(R.string.try_again), Modifier.padding(start = Dimens.space2))
+            }
+        }
+        else -> PullToRefreshBox(isRefreshing = state.loading, onRefresh = { model.load() }, modifier = Modifier.fillMaxSize()) {
+            if (listing.folders.isEmpty() && listing.files.isEmpty()) {
+                val search = model.query.isNotBlank()
+                // In a scrollable column so pull-to-refresh still works on an empty folder.
+                LazyColumn(Modifier.fillMaxSize()) {
+                    item {
+                        EmptyState(if (search) R.drawable.ic_search else R.drawable.ic_folder,
+                            stringResource(if (search) R.string.no_results else R.string.folder_empty),
+                            PaddingValues(top = Dimens.space7))
+                    }
+                }
+            } else {
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Dimens.space4)) {
+                    state.error?.let { item { ErrorAlert(it, Modifier.padding(Dimens.space4)) } }
+                    items(listing.folders, key = { "d${it.id}" }) { FolderRow(it, onOpenFolder) }
+                    items(listing.files, key = { "f${it.id}" }) { file ->
+                        FileRow(file, onOpen = { if (file.viewable) onViewImage(file) else model.open(file) }, onSave = { onSave(file) })
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** The web's breadcrumbs ("My files / Photos / 2026"), scrollable; each crumb is a 48dp button. */
+@Composable
+private fun Breadcrumbs(crumbs: List<Crumb>, onCrumb: (Crumb?) -> Unit) {
+    val all = listOf<Crumb?>(null) + crumbs
+    LazyRow(
+        Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = Dimens.space2),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        items(all.size) { i ->
+            val crumb = all[i]
+            val last = i == all.lastIndex
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (i > 0) Icon(painterResource(R.drawable.ic_chevron), null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = { onCrumb(crumb) }, enabled = !last, modifier = Modifier.heightIn(min = Dimens.tap)) {
+                    Text(crumb?.name ?: stringResource(R.string.my_files), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        color = if (last) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FolderRow(folder: Folder, onOpen: (Folder) -> Unit) {
+    ItemRow(
+        icon = R.drawable.ic_folder,
+        iconTint = SimpleCloudTheme.colors.accent, // the web's folder colour
+        name = folder.name,
+        details = formatDate(folder.createdAt),
+        onClick = { onOpen(folder) },
+    )
+}
+
+@Composable
+private fun FileRow(file: FileItem, onOpen: () -> Unit, onSave: () -> Unit) {
+    val by = when {
+        file.uploadedBy != null -> " · " + stringResource(R.string.uploaded_by, file.uploadedBy)
+        file.viaLink -> " · " + stringResource(R.string.via_link)
+        else -> ""
+    }
+    ItemRow(
+        icon = Kind.of(file.mimeType).icon,
+        iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+        name = file.name,
+        details = sizeText(file.size) + " · " + formatDate(file.createdAt) + by,
+        onClick = onOpen,
+        trailing = {
+            val label = stringResource(R.string.download) + ": " + file.name
+            IconButton(onClick = onSave, modifier = Modifier.semantics { contentDescription = label }) {
+                Icon(painterResource(R.drawable.ic_download), null)
+            }
+        },
+    )
+}
+
+/** A list row like the web's `.item`: 40dp icon tile, name (two lines at most), details, optional action. */
+@Composable
+private fun ItemRow(
+    icon: Int,
+    iconTint: androidx.compose.ui.graphics.Color,
+    name: String,
+    details: String,
+    onClick: () -> Unit,
+    trailing: @Composable () -> Unit = {},
+) {
+    Row(
+        // TalkBack: "double-tap to open", like the web's aria-label "Open <name>".
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(onClickLabel = stringResource(R.string.open), onClick = onClick)
+            .padding(start = Dimens.space4, end = Dimens.space2, top = Dimens.space2, bottom = Dimens.space2),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
+    ) {
+        Box(
+            Modifier.size(40.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(Dimens.radius)),
+            contentAlignment = Alignment.Center,
+        ) { Icon(painterResource(icon), null, Modifier.size(24.dp), tint = iconTint) }
+        Column(Modifier.weight(1f)) {
+            Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // Size and date matter: two lines so large text still shows them.
+            Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        trailing()
+    }
+}
+
+@Composable
+private fun sizeText(bytes: Long): String {
+    val units = listOf(R.string.unit_b, R.string.unit_kb, R.string.unit_mb, R.string.unit_gb, R.string.unit_tb).map { stringResource(it) }
+    return formatBytes(bytes, units, LocalConfiguration.current.locales[0])
+}
+
+/** The web shows toLocaleString(): in Persian that is the Persian calendar with Persian digits (ICU's default for fa). */
+@Composable
+private fun formatDate(createdAt: String): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val format = remember(locale) {
+        // Browsers use the Persian calendar for "fa"; Android's ICU needs it asked for explicitly.
+        val uLocale = if (locale.language == "fa") ULocale("fa_IR@calendar=persian") else ULocale.forLocale(locale)
+        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, uLocale)
+    }
+    return parseUtc(createdAt)?.let { format.format(Date.from(it)) } ?: createdAt
+}
+
+/** ACTION_VIEW through our FileProvider; false when no app on the phone takes this type. */
+private fun openWithOtherApp(context: Context, file: FileItem, local: java.io.File): Boolean {
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", local)
+    val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, file.mimeType).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    return try {
+        context.startActivity(intent)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    }
+}

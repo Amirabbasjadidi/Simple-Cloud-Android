@@ -209,6 +209,28 @@ class ApiClientTest {
         assertEquals(listOf(Folder(1, "A", null, "x")), api.folders())
     }
 
+    @Test fun downloadStreamsTheFile() {
+        server.enqueue(MockResponse.Builder().code(200).addHeader("Content-Type", "application/octet-stream")
+            .addHeader("Content-Disposition", "attachment; filename*=UTF-8''%DA%AF%D8%B2%D8%A7%D8%B1%D8%B4.txt")
+            .body("hello").build()) // docs/api.md §3, RFC 5987 name
+        api.download("/files/18/download").use { assertEquals("hello", it.body.string()) }
+        val req = request()
+        assertEquals("/files/18/download", req.url.encodedPath)
+        assertEquals("Bearer tok-123", req.headers["Authorization"])
+        assertNull(req.headers["Range"])
+    }
+
+    @Test fun downloadResumesWithRange() {
+        server.enqueue(MockResponse.Builder().code(206).addHeader("Content-Range", "bytes 3-4/5").body("lo").build())
+        api.download("/files/18/download", from = 3).use { assertEquals("lo", it.body.string()) }
+        assertEquals("bytes=3-", request().headers["Range"])
+    }
+
+    @Test fun downloadOfMissingFile() {
+        server.enqueue(MockResponse.Builder().code(404).addHeader("Content-Type", "text/html").body("<h1>Not Found</h1>").build())
+        assertEquals(404, assertThrows<ApiException> { api.download("/files/99/download") }.status)
+    }
+
     // ---- uploads
 
     @Test fun startUpload() {

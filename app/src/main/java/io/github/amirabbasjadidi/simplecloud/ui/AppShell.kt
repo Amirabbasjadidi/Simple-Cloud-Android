@@ -34,12 +34,18 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import io.github.amirabbasjadidi.simplecloud.R
-import io.github.amirabbasjadidi.simplecloud.files.FilesScreen
+import io.github.amirabbasjadidi.simplecloud.files.FolderScreen
+import io.github.amirabbasjadidi.simplecloud.files.ImageViewer
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.compose.navigation
+import androidx.navigation.toRoute
 import io.github.amirabbasjadidi.simplecloud.settings.SettingsScreen
 import io.github.amirabbasjadidi.simplecloud.upload.TransfersScreen
 import kotlinx.serialization.Serializable
 
-@Serializable object FilesRoute
+@Serializable object FilesRoute // the Files tab: a graph of folders and the image viewer
+@Serializable data class FolderRoute(val id: Long? = null, val name: String? = null) // null = "My files"
+@Serializable data class ImageRoute(val name: String, val previewUrl: String)
 @Serializable object TransfersRoute
 @Serializable object SettingsRoute
 
@@ -56,7 +62,28 @@ fun AppShell() {
     val wide = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= 600.dp
     val host: @Composable () -> Unit = {
         NavHost(nav, startDestination = FilesRoute, modifier = Modifier.fillMaxSize()) {
-            composable<FilesRoute> { FilesScreen(bottomBar = { if (!wide) BottomBar(nav) }) }
+            navigation<FilesRoute>(startDestination = FolderRoute()) {
+                composable<FolderRoute> { entry ->
+                    val folder = entry.toRoute<FolderRoute>()
+                    FolderScreen(
+                        folderId = folder.id,
+                        folderName = folder.name,
+                        bottomBar = { if (!wide) BottomBar(nav) },
+                        onBack = if (folder.id == null) null else ({ nav.popBackStack() }),
+                        onCrumb = { crumb ->
+                            // Back to that folder if it is in the history, else open it.
+                            val target = FolderRoute(crumb?.id, crumb?.name)
+                            if (!nav.popBackStack(target, inclusive = false)) nav.navigate(target)
+                        },
+                        onOpenFolder = { nav.navigate(FolderRoute(it.id, it.name)) },
+                        onViewImage = { nav.navigate(ImageRoute(it.name, it.previewUrl)) },
+                    )
+                }
+                composable<ImageRoute> { entry ->
+                    val image = entry.toRoute<ImageRoute>()
+                    ImageViewer(image.name, image.previewUrl, onBack = { nav.popBackStack() })
+                }
+            }
             composable<TransfersRoute> { TransfersScreen(bottomBar = { if (!wide) BottomBar(nav) }) }
             composable<SettingsRoute> { SettingsScreen(bottomBar = { if (!wide) BottomBar(nav) }) }
         }
@@ -88,7 +115,7 @@ private fun BottomBar(nav: NavHostController) {
     NavigationBar(windowInsets = NavigationBarDefaults.windowInsets.add(WindowInsets(top = roomForLargeText))) {
         Tab.entries.forEach { tab ->
             NavigationBarItem(
-                selected = entry?.destination?.hasRoute(tab.route::class) == true,
+                selected = entry?.destination?.hierarchy?.any { it.hasRoute(tab.route::class) } == true,
                 onClick = { nav.openTab(tab) },
                 icon = { Icon(painterResource(tab.icon), contentDescription = null) }, // the label names it
                 label = { Text(stringResource(tab.label)) },
@@ -103,7 +130,7 @@ private fun SideRail(nav: NavHostController) {
     NavigationRail {
         Tab.entries.forEach { tab ->
             NavigationRailItem(
-                selected = entry?.destination?.hasRoute(tab.route::class) == true,
+                selected = entry?.destination?.hierarchy?.any { it.hasRoute(tab.route::class) } == true,
                 onClick = { nav.openTab(tab) },
                 icon = { Icon(painterResource(tab.icon), contentDescription = null) },
                 label = { Text(stringResource(tab.label)) },

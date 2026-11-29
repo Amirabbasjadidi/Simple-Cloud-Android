@@ -1,0 +1,144 @@
+package io.github.amirabbasjadidi.simplecloud.files
+
+import android.app.Application
+import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.edit
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import io.github.amirabbasjadidi.simplecloud.AppSettings
+import io.github.amirabbasjadidi.simplecloud.R
+import io.github.amirabbasjadidi.simplecloud.api.ApiException
+import io.github.amirabbasjadidi.simplecloud.api.FileItem
+import io.github.amirabbasjadidi.simplecloud.api.Listing
+import io.github.amirabbasjadidi.simplecloud.api.ServerText
+import io.github.amirabbasjadidi.simplecloud.auth.Account
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import java.io.File
+import java.io.IOException
+
+/** The six sort orders of the website's listing, as `sort:order` like its `sc.sort` setting. */
+enum class Sort(val value: String, val label: Int) {
+    NEWEST("date:desc", R.string.sort_newest), OLDEST("date:asc", R.string.sort_oldest),
+    NAME_AZ("name:asc", R.string.sort_name_az), NAME_ZA("name:desc", R.string.sort_name_za),
+    LARGEST("size:desc", R.string.sort_largest), SMALLEST("size:asc", R.string.sort_smallest),
+}
+
+/** What the screen shows: the listing (kept while refreshing), whether a request is running, and its error. */
+data class FolderState(val listing: Listing? = null, val loading: Boolean = true, val error: String? = null)
+
+/** A download in progress (open or save): the file and its progress 0..1. */
+data class Transfer(val file: FileItem, val progress: Float = 0f)
+
+/** One folder (null = the root "My files"), or a search across all folders while [query] is set. */
+class FolderModel(app: Application, private val folderId: Long?) : AndroidViewModel(app) {
+    private val prefs = app.getSharedPreferences("settings", 0)
+
+    var state by mutableStateOf(FolderState())
+        private set
+    var query by mutableStateOf("")
+        private set
+    var sort by mutableStateOf(Sort.entries.find { it.value == prefs.getString("sort", null) } ?: Sort.NEWEST)
+        private set
+    var transfer by mutableStateOf<Transfer?>(null)
+        private set
+
+    /** One-off results for a snackbar or for opening a file; the screen clears it once shown. */
+    var event by mutableStateOf<Event?>(null)
+
+    sealed interface Event {
+        data class Open(val file: FileItem, val local: File) : Event
+        data class Message(val text: String) : Event
+    }
+
+    private var loadJob: Job? = null
+    private var transferJob: Job? = null
+
+    init {
+        load()
+    }
+
+    fun load(debounceMs: Long = 0) {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            if (debounceMs > 0) delay(debounceMs)
+            state = state.copy(loading = true, error = null)
+            val (by, order) = sort.value.split(':')
+            state = try {
+                val listing = withContext(Dispatchers.IO) {
+                    Account.call(getApplication()) { it.files(folderId, query.ifBlank { null }, by, order) }
+                }
+                FolderState(listing, loading = false)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                state.copy(loading = false, error = errorText(e))
+            }
+        }
+    }
+
+    fun search(text: String) {
+        query = text
+        load(debounceMs = 300) // the web waits 250 ms after typing
+    }
+
+    fun sortBy(value: Sort) {
+        sort = value
+        prefs.edit { putString("sort", value.value) }
+        load()
+    }
+
+    /** Download to the cache, then the screen opens it with another app. */
+    fun open(file: FileItem) = runTransfer(file) { progress ->
+        val local = Downloads.toCache(getApplication(), file, progress)
+        event = Event.Open(file, local)
+    }
+
+    /** Download into a file the user picked. */
+    fun save(file: FileItem, uri: Uri) = runTransfer(file) { progress ->
+        Downloads.toUri(getApplication(), file, uri, progress)
+        event = Event.Message(getApplication<Application>().getString(R.string.saved))
+    }
+
+    fun cancelTransfer() {
+        transferJob?.cancel()
+        transfer = null
+    }
+
+    private fun runTransfer(file: FileItem, work: suspend ((Float) -> Unit) -> Unit) {
+        transferJob?.cancel()
+        transfer = Transfer(file)
+        transferJob = viewModelScope.launch {
+            try {
+                work { p -> transfer = transfer?.copy(progress = p) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                event = Event.Message(errorText(e, R.string.download_failed))
+            } finally {
+                transfer = null
+            }
+        }
+    }
+
+    private suspend fun errorText(e: Exception, fallback: Int = R.string.load_failed): String {
+        val app = getApplication<Application>()
+        return when (e) {
+            is ApiException -> withContext(Dispatchers.IO) {
+                val server = Account.session.value?.server
+                if (server == null) e.message.orEmpty()
+                else ServerText.translate(server.toHttpUrl(), e.message.orEmpty(), AppSettings.language(app))
+            }
+            is IOException -> app.getString(R.string.network_error)
+            else -> app.getString(fallback)
+        }
+    }
+}

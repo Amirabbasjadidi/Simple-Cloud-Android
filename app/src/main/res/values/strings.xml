@@ -7,7 +7,6 @@
     <string name="nav_files">فایل‌ها</string>
     <string name="nav_transfers">انتقال‌ها</string> <!-- app-only -->
     <string name="nav_settings">تنظیمات</string>
-    <string name="no_files_yet">هنوز فایلی نیست.</string>
     <string name="no_transfers">هیچ انتقالی در جریان نیست.</string> <!-- app-only -->
     <string name="language">زبان</string> <!-- app-only -->
     <!-- pairing -->
@@ -43,4 +42,33 @@
     <string name="theme_system">مطابق سیستم</string> <!-- app-only -->
     <string name="theme_dark">حالت تاریک</string>
     <string name="theme_light">حالت روشن</string>
+    <!-- file browser (terms from the website unless marked) -->
+    <string name="search">جست‌وجو</string>
+    <string name="sort">مرتب‌سازی</string> <!-- app-only -->
+    <string name="sort_newest">جدیدترین اول</string>
+    <string name="sort_oldest">قدیمی‌ترین اول</string>
+    <string name="sort_name_az">نام (الف تا ی)</string>
+    <string name="sort_name_za">نام (ی تا الف)</string>
+    <string name="sort_largest">بزرگ‌ترین اول</string>
+    <string name="sort_smallest">کوچک‌ترین اول</string>
+    <string name="folder_empty">این پوشه خالی است.</string>
+    <string name="no_results">هیچ فایلی با جست‌وجوی شما پیدا نشد.</string>
+    <string name="load_failed">بارگذاری فایل‌ها ممکن نشد.</string>
+    <string name="try_again">تلاش دوباره</string>
+    <string name="loading">در حال بارگذاری…</string>
+    <string name="open">باز کردن</string>
+    <string name="download">دانلود</string>
+    <string name="uploaded_by">آپلود توسط %1$s</string>
+    <string name="via_link">با لینک آپلود</string>
+    <string name="unit_b">بایت</string>
+    <string name="unit_kb">کیلوبایت</string>
+    <string name="unit_mb">مگابایت</string>
+    <string name="unit_gb">گیگابایت</string>
+    <string name="unit_tb">ترابایت</string>
+    <string name="preview_failed">پیش‌نمایش ناموفق بود</string>
+    <string name="back">بازگشت</string> <!-- app-only -->
+    <string name="downloading">در حال دانلود…</string> <!-- app-only -->
+    <string name="saved">ذخیره شد.</string> <!-- app-only -->
+    <string name="download_failed">دانلود ممکن نشد.</string> <!-- app-only -->
+    <string name="no_app_for_file">برنامه‌ای برای باز کردن این فایل روی گوشی نیست.</string> <!-- app-only -->
 </resources>

@@ -14,6 +14,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -34,12 +38,23 @@ import io.github.amirabbasjadidi.simplecloud.ui.theme.Dimens
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TabScreen(title: String, bottomBar: @Composable () -> Unit, content: @Composable (PaddingValues) -> Unit) {
+fun TabScreen(
+    title: String,
+    bottomBar: @Composable () -> Unit,
+    navigationIcon: @Composable () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
+    snackbarHost: SnackbarHostState? = null,
+    content: @Composable (PaddingValues) -> Unit,
+) {
     val disabled by Account.disabled.collectAsStateWithLifecycle()
     Scaffold(
         topBar = {
             Column {
-                TopAppBar(title = { Text(title, Modifier.semantics { heading() }) })
+                TopAppBar(
+                    title = { Text(title, Modifier.semantics { heading() }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    navigationIcon = navigationIcon,
+                    actions = actions,
+                )
                 if (disabled) {
                     ErrorAlert(stringResource(R.string.account_disabled),
                         Modifier.padding(horizontal = Dimens.space4).padding(bottom = Dimens.space2))
@@ -47,6 +62,7 @@ fun TabScreen(title: String, bottomBar: @Composable () -> Unit, content: @Compos
             }
         },
         bottomBar = bottomBar,
+        snackbarHost = { snackbarHost?.let { SnackbarHost(it) } },
         content = content,
     )
 }
