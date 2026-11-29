@@ -77,6 +77,10 @@ class ApiClient(
 
     fun folders(): List<Folder> = get<FolderList>("api/folders").folders
 
+    /** New folder ([parentId] null = root). 409 if the name exists there. */
+    fun createFolder(name: String, parentId: Long?): Folder =
+        post<FolderCreated>("api/folders", buildJsonObject { put("name", name); put("parent_id", parentId) }).folder
+
     /**
      * GET a file's bytes: [path] is a `download_url` / `preview_url` from a listing (relative to the
      * server). [from] > 0 asks for the rest only (`Range`, docs/api.md §3). The caller closes the response.

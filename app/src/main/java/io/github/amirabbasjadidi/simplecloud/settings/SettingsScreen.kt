@@ -2,6 +2,10 @@ package io.github.amirabbasjadidi.simplecloud.settings
 
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.Icon
+import androidx.compose.ui.res.painterResource
+import io.github.amirabbasjadidi.simplecloud.backup.BackupSettings
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -48,7 +52,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
-fun SettingsScreen(bottomBar: @Composable () -> Unit) {
+fun SettingsScreen(bottomBar: @Composable () -> Unit, onOpenBackup: () -> Unit) {
     val activity = LocalActivity.current ?: return
     val language = AppSettings.language(activity)
     val theme = AppSettings.theme(activity)
@@ -69,6 +73,22 @@ fun SettingsScreen(bottomBar: @Composable () -> Unit) {
                 ) { Text(stringResource(R.string.disconnect)) }
                 HorizontalDivider(Modifier.padding(vertical = Dimens.space2))
             }
+            // Automatic backup: its own screen.
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = Dimens.tap)
+                    .clickable(onClickLabel = stringResource(R.string.open), onClick = onOpenBackup)
+                    .padding(horizontal = Dimens.space4, vertical = Dimens.space3),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(painterResource(R.drawable.ic_cloud), null, tint = MaterialTheme.colorScheme.primary)
+                Column(Modifier.weight(1f).padding(horizontal = Dimens.space3)) {
+                    Text(stringResource(R.string.backup), style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(if (BackupSettings.enabled(activity)) R.string.backup_on else R.string.backup_off),
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Icon(painterResource(R.drawable.ic_chevron), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            HorizontalDivider(Modifier.padding(vertical = Dimens.space2))
             Heading(stringResource(R.string.appearance))
             Column(Modifier.selectableGroup()) {
                 ChoiceRow(stringResource(R.string.theme_system), theme == AppSettings.Theme.SYSTEM) { AppSettings.setTheme(activity, AppSettings.Theme.SYSTEM) }

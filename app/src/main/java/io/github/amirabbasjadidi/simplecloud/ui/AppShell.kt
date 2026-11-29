@@ -40,6 +40,7 @@ import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.compose.navigation
 import androidx.navigation.toRoute
 import io.github.amirabbasjadidi.simplecloud.settings.SettingsScreen
+import io.github.amirabbasjadidi.simplecloud.backup.BackupScreen
 import io.github.amirabbasjadidi.simplecloud.upload.TransfersScreen
 import kotlinx.serialization.Serializable
 
@@ -47,7 +48,9 @@ import kotlinx.serialization.Serializable
 @Serializable data class FolderRoute(val id: Long? = null, val name: String? = null) // null = "My files"
 @Serializable data class ImageRoute(val name: String, val previewUrl: String)
 @Serializable object TransfersRoute
-@Serializable object SettingsRoute
+@Serializable object SettingsRoute // the Settings tab: settings and the backup screen
+@Serializable object SettingsHomeRoute
+@Serializable object BackupRoute
 
 private enum class Tab(val route: Any, @StringRes val label: Int, @DrawableRes val icon: Int) {
     Files(FilesRoute, R.string.nav_files, R.drawable.ic_folder),
@@ -85,7 +88,12 @@ fun AppShell() {
                 }
             }
             composable<TransfersRoute> { TransfersScreen(bottomBar = { if (!wide) BottomBar(nav) }) }
-            composable<SettingsRoute> { SettingsScreen(bottomBar = { if (!wide) BottomBar(nav) }) }
+            navigation<SettingsRoute>(startDestination = SettingsHomeRoute) {
+                composable<SettingsHomeRoute> {
+                    SettingsScreen(bottomBar = { if (!wide) BottomBar(nav) }, onOpenBackup = { nav.navigate(BackupRoute) })
+                }
+                composable<BackupRoute> { BackupScreen(onBack = { nav.popBackStack() }) }
+            }
         }
     }
     if (wide) {

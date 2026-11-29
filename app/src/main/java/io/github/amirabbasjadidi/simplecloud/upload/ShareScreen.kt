@@ -56,7 +56,8 @@ import io.github.amirabbasjadidi.simplecloud.ui.theme.Dimens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.Collator
+import io.github.amirabbasjadidi.simplecloud.files.Destination
+import io.github.amirabbasjadidi.simplecloud.files.folderPaths
 
 /** The files another app shared with us (ACTION_SEND / ACTION_SEND_MULTIPLE), or empty for a text-only share. */
 fun sharedUris(intent: Intent): List<Uri> = when (intent.action) {
@@ -71,8 +72,6 @@ fun sharedUris(intent: Intent): List<Uri> = when (intent.action) {
     else -> emptyList()
 }
 
-/** A folder choice: null id = "My files"; [path] like the web's trash "folder" text ("A / B"). */
-private data class Destination(val id: Long?, val path: String)
 
 /**
  * "Share → Simple Cloud": pick the destination folder (the last one used is preselected), then the
@@ -98,7 +97,7 @@ fun ShareScreen(uris: List<Uri>, onDone: () -> Unit) {
     LaunchedEffect(Unit) {
         try {
             val all = withContext(Dispatchers.IO) { Account.call(context) { it.folders() } }
-            folders = listOf(Destination(null, root)) + paths(all)
+            folders = listOf(Destination(null, root)) + folderPaths(all)
         } catch (e: Exception) {
             folders = listOf(Destination(null, root)) // the root always works
             error = loadFailed
@@ -169,14 +168,6 @@ fun ShareScreen(uris: List<Uri>, onDone: () -> Unit) {
             }
         }
     }
-}
-
-/** Every folder as "A / B / C", sorted the way people read names in the UI language. */
-private fun paths(folders: List<Folder>): List<Destination> {
-    val byId = folders.associateBy { it.id }
-    fun path(f: Folder): String = generateSequence(f) { it.parentId?.let(byId::get) }.toList().reversed().joinToString(" / ") { it.name }
-    val collator = Collator.getInstance()
-    return folders.map { Destination(it.id, path(it)) }.sortedWith(compareBy(collator) { it.path })
 }
 
 private fun displayName(context: android.content.Context, uri: Uri): String = runCatching {

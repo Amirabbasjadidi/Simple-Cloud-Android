@@ -25,15 +25,27 @@ import io.github.amirabbasjadidi.simplecloud.ui.theme.SimpleCloudTheme
 @Composable
 fun ErrorAlert(text: String, modifier: Modifier = Modifier) {
     val colors = SimpleCloudTheme.colors
+    Alert(text, R.drawable.ic_alert, colors.dangerSoft, colors.onDangerSoft, modifier)
+}
+
+/** The web's `.alert-info`: primary-soft box, for explanations that are not errors. */
+@Composable
+fun InfoAlert(text: String, modifier: Modifier = Modifier) {
+    val colors = SimpleCloudTheme.colors
+    Alert(text, R.drawable.ic_info, colors.primarySoft, colors.onPrimarySoft, modifier)
+}
+
+@Composable
+private fun Alert(text: String, icon: Int, background: androidx.compose.ui.graphics.Color, content: androidx.compose.ui.graphics.Color, modifier: Modifier) {
     Row(
         modifier
             .fillMaxWidth()
-            .background(colors.dangerSoft, RoundedCornerShape(Dimens.radius))
+            .background(background, RoundedCornerShape(Dimens.radius))
             .padding(horizontal = Dimens.space4, vertical = Dimens.space3)
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
     ) {
-        Icon(painterResource(R.drawable.ic_alert), null, Modifier.size(20.dp), tint = colors.onDangerSoft)
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = colors.onDangerSoft)
+        Icon(painterResource(icon), null, Modifier.size(20.dp), tint = content)
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = content)
     }
 }

@@ -204,6 +204,19 @@ class ApiClientTest {
         assertNull(search.queryParameter("folder")) // q searches all folders
     }
 
+    @Test fun createFolder() {
+        respond(200, """{"success": true, "folder": {"id": 9, "name": "Camera", "parent_id": null, "created_at": "2026-11-29 10:00:00"}}""") // files.create_folder
+        assertEquals(Folder(9, "Camera", null, "2026-11-29 10:00:00"), api.createFolder("Camera", null))
+        val req = request()
+        assertEquals("/api/folders", req.url.encodedPath)
+        assertEquals("""{"name":"Camera","parent_id":null}""", req.body!!.utf8())
+    }
+
+    @Test fun createFolderThatExists() {
+        respond(409, """{"success": false, "error": "A folder with this name already exists here."}""") // files._folder_name
+        assertEquals(409, assertThrows<ApiException> { api.createFolder("Camera", null) }.status)
+    }
+
     @Test fun ignoresUnknownFields() {
         respond(200, """{"folders": [{"id": 1, "name": "A", "parent_id": null, "created_at": "x", "color": "red"}], "extra": 1}""")
         assertEquals(listOf(Folder(1, "A", null, "x")), api.folders())

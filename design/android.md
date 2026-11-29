@@ -128,6 +128,19 @@ the last folder used preselected), and a full-width primary «بارگذاری»
 the app first (the share's permission ends with the screen), with a progress bar, then queued; a toast
 confirms. A share without files shows an error alert. Not paired yet: pairing first, then this screen.
 
+### Automatic backup (Settings → «پشتیبان‌گیری خودکار», app-only)
+- A whole-row switch with what it does under the title. Before the system permission prompt, an
+  info alert (the web's `.alert-info`, primarySoft) says why photo/video access is needed, with
+  «اجازه دادن». Limited access (Android 14 "selected photos") shows the same alert asking for all.
+- Once on: «پوشه‌های گوشی», every phone folder with photos or videos (path left-to-right, count),
+  each a checkbox row; ticking one asks for its destination (dialog: «پوشهٔ جدید «Camera»» named
+  after the folder, preselected, or an existing server folder by path). A chosen folder shows
+  «مقصد: …» under it, tappable to change.
+- «شرایط»: «فقط با Wi‑Fi» (on by default) and «فقط هنگام شارژ», whole-row switches.
+- Status: «آخرین پشتیبان: …» (Persian calendar) or «هرگز», how many files are backed up, and
+  «پشتیبان‌گیری همین حالا» (the web's "Back up now").
+- Backup uploads appear in Transfers like any upload, with their own notification.
+
 ### Launcher icon
 The web's `cloud` icon (its brand mark) in white on `primary`, as an adaptive icon with a monochrome
 layer for themed icons.

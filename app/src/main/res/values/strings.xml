@@ -100,4 +100,33 @@
         <item quantity="one">%d فایل</item>
         <item quantity="other">%d فایل</item>
     </plurals>
+    <!-- automatic backup (app-only unless marked) -->
+    <string name="backup">پشتیبان‌گیری خودکار</string>
+    <string name="backup_intro">عکس‌ها و ویدیوهای پوشه‌هایی که انتخاب می‌کنید خودکار روی سرور ذخیره می‌شوند، حتی وقتی برنامه بسته است.</string>
+    <string name="backup_permission">برای پشتیبان‌گیری، برنامه باید عکس‌ها و ویدیوهای گوشی را ببیند.</string>
+    <string name="backup_permission_allow">اجازه دادن</string>
+    <string name="backup_permission_partial">فقط به عکس‌هایی که انتخاب کرده‌اید دسترسی هست. برای پشتیبان‌گیری کامل، دسترسی به همهٔ عکس‌ها و ویدیوها را بدهید.</string>
+    <string name="phone_folders">پوشه‌های گوشی</string>
+    <string name="no_media_folders">پوشه‌ای با عکس یا ویدیو روی گوشی پیدا نشد.</string>
+    <plurals name="media_count">
+        <item quantity="one">%d مورد</item>
+        <item quantity="other">%d مورد</item>
+    </plurals>
+    <string name="backup_to">مقصد: %1$s</string>
+    <string name="choose_destination">مقصد پشتیبان «%1$s»</string>
+    <string name="new_folder_named">پوشهٔ جدید «%1$s»</string>
+    <string name="ok">تأیید</string>
+    <string name="conditions">شرایط</string>
+    <string name="wifi_only">فقط با Wi‑Fi</string>
+    <string name="wifi_only_hint">با اینترنت همراه، پشتیبان‌گیری صبر می‌کند.</string>
+    <string name="charging_only">فقط هنگام شارژ</string>
+    <string name="last_backup">آخرین پشتیبان: %1$s</string>
+    <string name="never">هرگز</string>
+    <string name="back_up_now">پشتیبان‌گیری همین حالا</string>
+    <plurals name="backed_up_count">
+        <item quantity="one">%d فایل پشتیبان گرفته شده</item>
+        <item quantity="other">%d فایل پشتیبان گرفته شده</item>
+    </plurals>
+    <string name="backup_on">روشن</string>
+    <string name="backup_off">خاموش</string>
 </resources>
