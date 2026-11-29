@@ -99,4 +99,33 @@
         <item quantity="one">%d file</item>
         <item quantity="other">%d files</item>
     </plurals>
+    <!-- automatic backup -->
+    <string name="backup">Automatic backup</string>
+    <string name="backup_intro">Photos and videos in the folders you choose are saved to the server automatically, even when the app is closed.</string>
+    <string name="backup_permission">To back up, the app needs to see the photos and videos on the phone.</string>
+    <string name="backup_permission_allow">Allow</string>
+    <string name="backup_permission_partial">The app can only see the photos you selected. For a full backup, allow access to all photos and videos.</string>
+    <string name="phone_folders">Phone folders</string>
+    <string name="no_media_folders">No folders with photos or videos were found on the phone.</string>
+    <plurals name="media_count">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <string name="backup_to">To: %1$s</string>
+    <string name="choose_destination">Back up “%1$s” to</string>
+    <string name="new_folder_named">New folder “%1$s”</string>
+    <string name="ok">OK</string>
+    <string name="conditions">Conditions</string>
+    <string name="wifi_only">Wi‑Fi only</string>
+    <string name="wifi_only_hint">On mobile data, the backup waits.</string>
+    <string name="charging_only">Only while charging</string>
+    <string name="last_backup">Last backup: %1$s</string>
+    <string name="never">Never</string>
+    <string name="back_up_now">Back up now</string>
+    <plurals name="backed_up_count">
+        <item quantity="one">%d file backed up</item>
+        <item quantity="other">%d files backed up</item>
+    </plurals>
+    <string name="backup_on">On</string>
+    <string name="backup_off">Off</string>
 </resources>

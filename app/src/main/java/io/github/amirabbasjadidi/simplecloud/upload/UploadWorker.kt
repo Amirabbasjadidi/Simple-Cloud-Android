@@ -19,6 +19,9 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
+import io.github.amirabbasjadidi.simplecloud.backup.BackedUp
+import io.github.amirabbasjadidi.simplecloud.backup.BackupSettings
 import io.github.amirabbasjadidi.simplecloud.AppSettings
 import io.github.amirabbasjadidi.simplecloud.R
 import io.github.amirabbasjadidi.simplecloud.api.ApiException
@@ -45,15 +48,19 @@ import java.util.concurrent.TimeUnit
 class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     // Strings in the app's own language, even if it changed after the process started.
     private val text = AppSettings.wrap(applicationContext)
-    private val dao = AppDatabase.get(applicationContext).uploads()
+    private val db = AppDatabase.get(applicationContext)
+    private val dao = db.uploads()
+    /** Two queues: files the user uploads, and the automatic backup (its own constraints and notification). */
+    private val backup = inputData.getBoolean(BACKUP, false)
+    private val notificationId = if (backup) 2 else 1
 
     override suspend fun getForegroundInfo() = foregroundInfo(null, 0f, 0)
 
     override suspend fun doWork(): Result {
         val session = Account.session.value ?: return Result.success() // not paired: nothing can be sent
         while (true) {
-            val row = dao.nextQueued() ?: return Result.success()
-            val left = dao.countQueued()
+            val row = dao.nextQueued(backup) ?: return Result.success()
+            val left = dao.countQueued(backup)
             try {
                 setForeground(foregroundInfo(row.name, row.received.fraction(row.size), left))
             } catch (_: IllegalStateException) {
@@ -100,6 +107,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 is Outcome.Done -> {
                     dao.update(row.copy(state = UploadEntity.DONE, received = row.size, fileId = outcome.file?.id))
                     if (row.ownCopy) File(row.uri.toUri().path!!).delete()
+                    row.mediaKey?.let { db.backup().markDone(BackedUp(it, outcome.file?.id)) } // never backed up twice
                     finishedEvents.tryEmit(row.folderId)
                     Step.NEXT
                 }
@@ -135,7 +143,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     private fun Long.fraction(total: Long) = if (total > 0) (toFloat() / total).coerceIn(0f, 1f) else 0f
 
     private fun notify(notification: Notification) {
-        applicationContext.getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, notification)
+        applicationContext.getSystemService(NotificationManager::class.java)?.notify(notificationId, notification)
     }
 
     private fun foregroundInfo(name: String?, progress: Float, left: Int): ForegroundInfo {
@@ -145,7 +153,7 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         )
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL)
             .setSmallIcon(R.drawable.ic_upload)
-            .setContentTitle(name ?: text.getString(R.string.upload_queue))
+            .setContentTitle(name ?: text.getString(if (backup) R.string.backup else R.string.upload_queue))
             .setContentText(text.resources.getQuantityString(R.plurals.files_in_queue, left, left))
             .setProgress(100, (progress * 100).toInt(), name == null)
             .setOngoing(true)
@@ -153,9 +161,9 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             .setContentIntent(launchApp())
             .build()
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            ForegroundInfo(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            ForegroundInfo(notificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         } else {
-            ForegroundInfo(NOTIFICATION_ID, notification)
+            ForegroundInfo(notificationId, notification)
         }
     }
 
@@ -167,22 +175,37 @@ class UploadWorker(context: Context, params: WorkerParameters) : CoroutineWorker
 
     companion object {
         private const val CHANNEL = "uploads"
-        private const val NOTIFICATION_ID = 1
-        private const val WORK = "uploads"
+        private const val BACKUP = "backup"
+
+        fun workName(backup: Boolean) = if (backup) "uploads-backup" else "uploads"
 
         private val finishedEvents = MutableSharedFlow<Long?>(extraBufferCapacity = 64)
 
         /** Folder id of every upload that finished (null = root), so an open listing can refresh. */
         val finished: SharedFlow<Long?> = finishedEvents
 
-        /** Run the queue (again). Appends, so files added while it runs are picked up by the next run. */
-        fun start(context: Context) {
+        /**
+         * Run a queue (again). Appends, so files added while it runs are picked up by the next run.
+         * [backup]: the backup queue, under its settings (Wi-Fi only, charging); [replace] re-applies
+         * them after a change (queued rows stay in the table and continue).
+         */
+        fun start(context: Context, backup: Boolean = false, replace: Boolean = false) {
+            val constraints = Constraints.Builder()
+            if (backup) {
+                constraints.setRequiredNetworkType(if (BackupSettings.wifiOnly(context)) NetworkType.UNMETERED else NetworkType.CONNECTED)
+                constraints.setRequiresCharging(BackupSettings.chargingOnly(context))
+            } else {
+                constraints.setRequiredNetworkType(NetworkType.CONNECTED)
+            }
             val request = OneTimeWorkRequestBuilder<UploadWorker>()
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .setConstraints(constraints.build())
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
-                .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+                .setInputData(workDataOf(BACKUP to backup))
+                .apply { if (!backup) setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST) } // a tap: start now
                 .build()
-            WorkManager.getInstance(context).enqueueUniqueWork(WORK, ExistingWorkPolicy.APPEND_OR_REPLACE, request)
+            val policy = if (replace) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.APPEND_OR_REPLACE
+            if (backup && !BackupSettings.enabled(context)) return
+            WorkManager.getInstance(context).enqueueUniqueWork(workName(backup), policy, request)
         }
     }
 }

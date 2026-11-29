@@ -86,6 +86,20 @@ can't resolve that name (many phones use public DNS that doesn't know local name
 To unpair: sign the device out on the website (Settings → Devices). **Disconnect** in the app's
 Settings only makes the phone forget the server; the device stays listed on the website.
 
+## Automatic backup
+
+Settings → **Automatic backup**: switch it on, allow access to photos and videos, tick the phone
+folders to back up and choose a server folder for each. New photos and videos are uploaded in the
+background (Wi‑Fi only by default), even when the app is closed, and each one only once (the app
+remembers what it uploaded by MediaStore id + size + date modified). Only photos and videos are
+backed up; other files in Download need the manual upload or "Share → Simple Cloud".
+
+### Real-phone test tooling
+
+`app/src/androidTest/…/BackupTestFolder.kt` reports (`#report`) or removes (`#cleanup`) the
+`TEST_backup…` files of a test folder on the server, using the phone's own pairing. It never touches
+other files. See the comment at the top of the file for the `adb shell am instrument` command.
+
 ## Security notes
 
 - **Cleartext HTTP is allowed** for every host (`res/xml/network_security_config.xml`). Simple Cloud

@@ -59,6 +59,9 @@ data class Listing(
 @Serializable
 internal data class FolderList(val folders: List<Folder>)
 
+@Serializable
+internal data class FolderCreated(val folder: Folder)
+
 /** POST /api/uploads. A 0-byte file is complete at once: `file` is set. */
 @Serializable
 data class UploadStart(val uploadId: String, val chunkSize: Long, val received: Long, val file: FileItem? = null)

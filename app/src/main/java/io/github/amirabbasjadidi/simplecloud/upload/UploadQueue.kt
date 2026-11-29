@@ -59,7 +59,7 @@ object UploadQueue {
 
     suspend fun retry(context: Context, row: UploadEntity) {
         AppDatabase.get(context).uploads().update(row.copy(state = UploadEntity.QUEUED, error = null))
-        UploadWorker.start(context)
+        UploadWorker.start(context, backup = row.backup)
     }
 
     /** Remove a finished or failed row from the list (nothing on the server changes). */
