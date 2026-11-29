@@ -20,6 +20,14 @@ import io.github.amirabbasjadidi.simplecloud.R
 import io.github.amirabbasjadidi.simplecloud.api.FileItem
 import io.github.amirabbasjadidi.simplecloud.ui.theme.Dimens
 import java.io.File
+import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /** "Downloading…" with the name and progress (indeterminate when the size is unknown), and Cancel. */
 @Composable
@@ -50,5 +58,37 @@ fun openWithOtherApp(context: Context, file: FileItem, local: File): Boolean {
         true
     } catch (_: ActivityNotFoundException) {
         false
+    }
+}
+
+/**
+ * One download at a time with its progress dialog state, for a screen's model ([transfer] drives
+ * [TransferDialog]). A failure is reported through [onError] as the text to show.
+ */
+class Transfers(private val app: Application, private val scope: CoroutineScope, private val onError: (String) -> Unit) {
+    var transfer by mutableStateOf<Transfer?>(null)
+        private set
+    private var job: Job? = null
+
+    /** [known] false = no size (a ZIP): an indeterminate bar. */
+    fun run(name: String, known: Boolean = true, work: suspend ((Float) -> Unit) -> Unit) {
+        job?.cancel()
+        transfer = Transfer(name, if (known) 0f else null)
+        job = scope.launch {
+            try {
+                work { p -> transfer = transfer?.copy(progress = p) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                onError(errorText(app, e, R.string.download_failed))
+            } finally {
+                transfer = null
+            }
+        }
+    }
+
+    fun cancel() {
+        job?.cancel()
+        transfer = null
     }
 }

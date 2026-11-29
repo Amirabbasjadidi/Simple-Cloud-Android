@@ -130,6 +130,24 @@ internal data class LinkCreated(val link: UploadLink)
 @Serializable
 internal data class LinkList(val links: List<UploadLink>)
 
+/** A server-side download (docs/api.md §7): status queued | running | done | failed | cancelled. */
+@Serializable
+data class FetchJob(
+    val id: String,
+    val url: String,
+    val status: String,
+    val doneBytes: Long = 0,
+    val totalBytes: Long? = null,
+    val fileId: Long? = null,
+    val name: String? = null,
+    val error: String? = null,
+) {
+    val active get() = status == "queued" || status == "running"
+}
+
+@Serializable
+internal data class FetchJobs(val jobs: List<FetchJob>)
+
 /** POST /api/uploads. A 0-byte file is complete at once: `file` is set. */
 @Serializable
 data class UploadStart(val uploadId: String, val chunkSize: Long, val received: Long, val file: FileItem? = null)

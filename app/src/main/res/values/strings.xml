@@ -201,6 +201,22 @@
         <item quantity="one">%1$d/%2$d فایل</item>
         <item quantity="other">%1$d/%2$d فایل</item>
     </plurals>
+    <!-- fetch from URL (website terms) -->
+    <string name="fetch_menu">دریافت از نشانی</string>
+    <string name="fetch_title">دریافت فایل از نشانی اینترنتی</string>
+    <string name="fetch_urls">نشانی‌ها (هر خط یکی)</string>
+    <string name="fetch_hint">دانلودها در پس‌زمینه روی سرور انجام می‌شوند. می‌توانید این صفحه را ترک کنید؛ پیشرفت حفظ می‌شود.</string>
+    <string name="save_to">ذخیره در</string>
+    <string name="start_download">شروع دانلود</string>
+    <string name="fetch_jobs">دانلودها</string>
+    <string name="no_fetches">هنوز دانلودی نیست.</string>
+    <string name="enter_url">دست‌کم یک نشانی وارد کنید.</string>
+    <string name="download_started">دانلود شروع شد.</string>
+    <string name="fetch_running">در حال دانلود</string>
+    <string name="fetch_done">تمام</string>
+    <string name="fetch_failed">ناموفق</string>
+    <string name="fetch_cancelled">لغو شد</string>
+    <string name="progress">پیشرفت</string>
     <!-- uploads (terms from the website unless marked) -->
     <string name="upload">بارگذاری</string>
     <string name="upload_files">بارگذاری فایل‌ها</string>

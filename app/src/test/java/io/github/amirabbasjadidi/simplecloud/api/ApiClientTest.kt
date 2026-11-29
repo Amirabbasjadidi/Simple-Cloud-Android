@@ -282,6 +282,15 @@ class ApiClientTest {
         assertNull(request().url.queryParameter("folder_id"))
     }
 
+    @Test fun fetchJobs() {
+        respond(200, """{"jobs": [{"id": "ab12", "url": "https://example.com/a.zip", "status": "running", "done_bytes": 10,
+            "total_bytes": null, "file_id": null, "name": null, "error": null, "folder_id": 3, "created_at": 1764400000.0}]}""") // docs/api.md §7
+        val job = api.startFetch(listOf("https://example.com/a.zip"), 3).single()
+        assertTrue(job.active)
+        assertNull(job.totalBytes)
+        assertEquals("""{"urls":["https://example.com/a.zip"],"folder_id":3}""", request().body!!.utf8())
+    }
+
     @Test fun ignoresUnknownFields() {
         respond(200, """{"folders": [{"id": 1, "name": "A", "parent_id": null, "created_at": "x", "color": "red"}], "extra": 1}""")
         assertEquals(listOf(Folder(1, "A", null, "x")), api.folders())

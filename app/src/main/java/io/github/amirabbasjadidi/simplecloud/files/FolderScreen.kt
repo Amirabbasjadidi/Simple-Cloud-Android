@@ -117,6 +117,7 @@ fun FolderScreen(
     onPreview: (FileItem) -> Unit,
     onLink: (LinkTarget) -> Unit,
     onOpenLinks: () -> Unit,
+    onFetch: (folderPath: String?) -> Unit,
 ) {
     val context = LocalContext.current
     val model: FolderModel = viewModel(key = "folder-$folderId") { FolderModel(context.applicationContext as Application, folderId) }
@@ -222,6 +223,10 @@ fun FolderScreen(
                     val here = folderName ?: stringResource(R.string.my_files)
                     MenuItem(R.string.upload_link, R.drawable.ic_upload) { moreMenu = false; onLink(LinkTarget(true, folderId, true, here)) }
                     MenuItem(R.string.shared_links, R.drawable.ic_link) { moreMenu = false; onOpenLinks() }
+                    MenuItem(R.string.fetch_menu, R.drawable.ic_globe_down) {
+                        moreMenu = false
+                        onFetch(state.listing?.breadcrumbs?.takeIf { it.isNotEmpty() }?.joinToString(" / ") { it.name })
+                    }
                     MenuItem(R.string.trash, R.drawable.ic_trash) { moreMenu = false; onOpenTrash() }
                 }
             }

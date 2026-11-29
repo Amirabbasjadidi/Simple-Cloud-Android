@@ -166,6 +166,17 @@ class ApiClient(
 
     fun revokeUploadLink(id: Long) = delete("api/upload-links/$id")
 
+    // ---- fetch from URL (docs/api.md §7): the server downloads in the background
+
+    fun startFetch(urls: List<String>, folderId: Long?): List<FetchJob> = post<FetchJobs>("api/fetch", buildJsonObject {
+        put("urls", JsonArray(urls.map(::JsonPrimitive))); put("folder_id", folderId)
+    }).jobs
+
+    fun fetchJobs(): List<FetchJob> = get<FetchJobs>("api/fetch").jobs
+
+    /** Cancels a running job, or dismisses a finished one. */
+    fun deleteFetch(id: String) = delete("api/fetch/$id")
+
     // ---- chunked, resumable uploads
 
     fun startUpload(name: String, size: Long, folderId: Long?): UploadStart =
