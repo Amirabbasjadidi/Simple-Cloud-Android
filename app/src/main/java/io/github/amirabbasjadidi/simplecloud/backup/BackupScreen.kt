@@ -61,6 +61,7 @@ import io.github.amirabbasjadidi.simplecloud.R
 import io.github.amirabbasjadidi.simplecloud.api.ApiException
 import io.github.amirabbasjadidi.simplecloud.auth.Account
 import io.github.amirabbasjadidi.simplecloud.files.Destination
+import io.github.amirabbasjadidi.simplecloud.ui.RadioRow
 import io.github.amirabbasjadidi.simplecloud.files.folderPaths
 import io.github.amirabbasjadidi.simplecloud.ui.AppButton
 import io.github.amirabbasjadidi.simplecloud.ui.ErrorAlert
@@ -307,8 +308,8 @@ private fun DestinationDialog(phoneFolder: String, current: BackupSource?, onDis
             if (list == null) CircularProgressIndicator() else Column {
                 error?.let { ErrorAlert(it, Modifier.padding(bottom = Dimens.space2)) }
                 LazyColumn(Modifier.heightIn(max = 360.dp).selectableGroup()) {
-                    item { Choice(stringResource(R.string.new_folder_named, newName), chosen == NEW) { chosen = NEW } }
-                    items(list, key = { it.id ?: -1L }) { d -> Choice(d.path, chosen == d.id) { chosen = d.id } }
+                    item { RadioRow(stringResource(R.string.new_folder_named, newName), chosen == NEW) { chosen = NEW } }
+                    items(list, key = { it.id ?: -1L }) { d -> RadioRow(d.path, chosen == d.id) { chosen = d.id } }
                 }
             }
         },
@@ -344,14 +345,3 @@ private fun DestinationDialog(phoneFolder: String, current: BackupSource?, onDis
 }
 
 private const val NEW = -2L // "new folder named after the phone folder"
-
-@Composable
-private fun Choice(text: String, selected: Boolean, onSelect: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = Dimens.tap).selectable(selected, role = Role.RadioButton, onClick = onSelect),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = selected, onClick = null)
-        Text(text, Modifier.padding(start = Dimens.space3), maxLines = 2, overflow = TextOverflow.Ellipsis)
-    }
-}

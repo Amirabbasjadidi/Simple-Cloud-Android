@@ -108,6 +108,8 @@ fun FolderScreen(
     val snackbar = remember { SnackbarHostState() }
     var searching by rememberSaveable { mutableStateOf(false) }
     var sortMenu by remember { mutableStateOf(false) }
+    var moreMenu by remember { mutableStateOf(false) }
+    var dialog by remember { mutableStateOf<Dialog?>(null) }
 
     // "Save": the picker gets the file's own type and name.
     var saving by remember { mutableStateOf<FileItem?>(null) }
@@ -167,6 +169,12 @@ fun FolderScreen(
                     }
                 }
             }
+            Box {
+                IconButton(onClick = { moreMenu = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.more_actions)) }
+                DropdownMenu(moreMenu, onDismissRequest = { moreMenu = false }) {
+                    MenuItem(R.string.new_folder, R.drawable.ic_folder_plus) { moreMenu = false; dialog = Dialog.NewFolder }
+                }
+            }
         },
         snackbarHost = snackbar,
     ) { padding ->
@@ -189,8 +197,32 @@ fun FolderScreen(
             } else {
                 state.listing?.breadcrumbs?.takeIf { it.isNotEmpty() }?.let { Breadcrumbs(it, onCrumb) }
             }
-            Content(model, onOpenFolder, onViewImage, onSave = { file -> saving = file; saveLauncher.launch(file.name) }, onUpload = pickFiles)
+            Content(model, onOpenFolder, onViewImage, onSave = { file -> saving = file; saveLauncher.launch(file.name) },
+                onUpload = pickFiles, onDialog = { dialog = it })
         }
+    }
+
+    val close = { dialog = null }
+    when (val d = dialog) {
+        Dialog.NewFolder -> NameDialog(
+            title = stringResource(R.string.new_folder), label = stringResource(R.string.folder_name),
+            confirm = stringResource(R.string.create), onDismiss = close,
+        ) { name -> model.change(R.string.folder_created) { it.createFolder(name, if (model.query.isBlank()) folderId else null) } }
+        is Dialog.Rename -> {
+            val t = d.target
+            NameDialog(
+                title = stringResource(if (t.isFolder) R.string.rename_folder else R.string.rename_file),
+                label = stringResource(R.string.new_name), confirm = stringResource(R.string.rename),
+                initial = t.name, selectExtension = t.isFolder, onDismiss = close,
+            ) { name ->
+                if (t.isFolder) model.change(R.string.folder_renamed) { it.renameFolder(t.id, name) }
+                else model.change(R.string.file_renamed) { it.renameFile(t.id, name) }
+            }
+        }
+        is Dialog.Move -> MoveDialog(d.target, onDismiss = close) { to ->
+            model.change(R.string.moved) { if (d.target.isFolder) it.moveFolder(d.target.id, to) else it.moveFile(d.target.id, to) }
+        }
+        null -> {}
     }
 
     model.transfer?.let { t ->
@@ -218,6 +250,7 @@ private fun Content(
     onViewImage: (FileItem) -> Unit,
     onSave: (FileItem) -> Unit,
     onUpload: () -> Unit,
+    onDialog: (Dialog) -> Unit,
 ) {
     val state = model.state
     val listing = state.listing
@@ -259,9 +292,19 @@ private fun Content(
             } else {
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Dimens.space4)) {
                     state.error?.let { item { ErrorAlert(it, Modifier.padding(Dimens.space4)) } }
-                    items(listing.folders, key = { "d${it.id}" }) { FolderRow(it, onOpenFolder) }
+                    items(listing.folders, key = { "d${it.id}" }) { folder ->
+                        val t = Target(folder.id, folder.name, isFolder = true, parent = folder.parentId)
+                        FolderRow(folder, onOpenFolder) {
+                            MenuItem(R.string.rename, R.drawable.ic_edit) { it(); onDialog(Dialog.Rename(t)) }
+                            MenuItem(R.string.move, R.drawable.ic_move) { it(); onDialog(Dialog.Move(t)) }
+                        }
+                    }
                     items(listing.files, key = { "f${it.id}" }) { file ->
-                        FileRow(file, onOpen = { if (file.viewable) onViewImage(file) else model.open(file) }, onSave = { onSave(file) })
+                        val t = Target(file.id, file.name, isFolder = false, parent = file.folderId)
+                        FileRow(file, onOpen = { if (file.viewable) onViewImage(file) else model.open(file) }, onSave = { onSave(file) }) {
+                            MenuItem(R.string.rename, R.drawable.ic_edit) { it(); onDialog(Dialog.Rename(t)) }
+                            MenuItem(R.string.move, R.drawable.ic_move) { it(); onDialog(Dialog.Move(t)) }
+                        }
                     }
                 }
             }
@@ -292,19 +335,51 @@ private fun Breadcrumbs(crumbs: List<Crumb>, onCrumb: (Crumb?) -> Unit) {
     }
 }
 
+/** What the screen asks with a dialog. */
+sealed interface Dialog {
+    data object NewFolder : Dialog
+    data class Rename(val target: Target) : Dialog
+    data class Move(val target: Target) : Dialog
+}
+
+/** One entry of a menu, with the web's icon; [danger] entries use the danger colour like `.menu-item.danger`. */
 @Composable
-private fun FolderRow(folder: Folder, onOpen: (Folder) -> Unit) {
+private fun MenuItem(label: Int, icon: Int, danger: Boolean = false, onClick: () -> Unit) {
+    val color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+    DropdownMenuItem(
+        text = { Text(stringResource(label), color = color) },
+        leadingIcon = { Icon(painterResource(icon), null, tint = color) },
+        onClick = onClick,
+    )
+}
+
+/** The web's per-row "More actions" menu. Each entry gets a function that closes the menu. */
+@Composable
+private fun RowMenu(name: String, entries: @Composable (close: () -> Unit) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        val label = stringResource(R.string.more_actions) + ": " + name
+        IconButton(onClick = { open = true }, modifier = Modifier.semantics { contentDescription = label }) {
+            Icon(painterResource(R.drawable.ic_more), null)
+        }
+        DropdownMenu(open, onDismissRequest = { open = false }) { entries { open = false } }
+    }
+}
+
+@Composable
+private fun FolderRow(folder: Folder, onOpen: (Folder) -> Unit, menu: @Composable (close: () -> Unit) -> Unit) {
     ItemRow(
         icon = R.drawable.ic_folder,
         iconTint = SimpleCloudTheme.colors.accent, // the web's folder colour
         name = folder.name,
-        details = formatDate(folder.createdAt),
+        details = stringResource(R.string.folder) + " · " + formatDate(folder.createdAt),
         onClick = { onOpen(folder) },
+        trailing = { RowMenu(folder.name, menu) },
     )
 }
 
 @Composable
-private fun FileRow(file: FileItem, onOpen: () -> Unit, onSave: () -> Unit) {
+private fun FileRow(file: FileItem, onOpen: () -> Unit, onSave: () -> Unit, menu: @Composable (close: () -> Unit) -> Unit) {
     val by = when {
         file.uploadedBy != null -> " · " + stringResource(R.string.uploaded_by, file.uploadedBy)
         file.viaLink -> " · " + stringResource(R.string.via_link)
@@ -321,6 +396,7 @@ private fun FileRow(file: FileItem, onOpen: () -> Unit, onSave: () -> Unit) {
             IconButton(onClick = onSave, modifier = Modifier.semantics { contentDescription = label }) {
                 Icon(painterResource(R.drawable.ic_download), null)
             }
+            RowMenu(file.name, menu)
         },
     )
 }

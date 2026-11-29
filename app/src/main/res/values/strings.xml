@@ -71,6 +71,22 @@
     <string name="saved">ذخیره شد.</string> <!-- app-only -->
     <string name="download_failed">دانلود ممکن نشد.</string> <!-- app-only -->
     <string name="no_app_for_file">برنامه‌ای برای باز کردن این فایل روی گوشی نیست.</string> <!-- app-only -->
+    <!-- folders, rename, move (website terms) -->
+    <string name="more_actions">عملیات بیشتر</string>
+    <string name="new_folder">پوشهٔ جدید</string>
+    <string name="folder_name">نام پوشه</string>
+    <string name="create">ایجاد</string>
+    <string name="folder_created">پوشه ساخته شد.</string>
+    <string name="rename">تغییر نام</string>
+    <string name="rename_file">تغییر نام فایل</string>
+    <string name="rename_folder">تغییر نام پوشه</string>
+    <string name="new_name">نام جدید</string>
+    <string name="file_renamed">نام فایل تغییر کرد.</string>
+    <string name="folder_renamed">نام پوشه تغییر کرد.</string>
+    <string name="move">انتقال</string>
+    <string name="move_title">انتقال «⁨%1$s⁩»</string>
+    <string name="moved">منتقل شد.</string>
+    <string name="folder">پوشه</string>
     <!-- uploads (terms from the website unless marked) -->
     <string name="upload">بارگذاری</string>
     <string name="upload_files">بارگذاری فایل‌ها</string>
