@@ -16,7 +16,14 @@ import android.icu.util.ULocale
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.res.pluralStringResource
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -114,12 +121,22 @@ fun FolderScreen(
     var moreMenu by remember { mutableStateOf(false) }
     var dialog by remember { mutableStateOf<Dialog?>(null) }
 
-    // "Save": the picker gets the file's own type and name.
-    var saving by remember { mutableStateOf<FileItem?>(null) }
+    // "Save": the picker gets the file's own type and name; [saveTo] runs once the user picked where.
+    var saveMime by remember { mutableStateOf("application/octet-stream") }
+    var saveTo by remember { mutableStateOf<((Uri) -> Unit)?>(null) }
     val saveLauncher = rememberLauncherForActivityResult(object : ActivityResultContracts.CreateDocument("*/*") {
-        override fun createIntent(context: Context, input: String) =
-            super.createIntent(context, input).setType(saving?.mimeType ?: "application/octet-stream")
-    }) { uri -> saving?.let { file -> if (uri != null) model.save(file, uri) }; saving = null }
+        override fun createIntent(context: Context, input: String) = super.createIntent(context, input).setType(saveMime)
+    }) { uri -> if (uri != null) saveTo?.invoke(uri); saveTo = null }
+    val saveFile = { file: FileItem -> saveMime = file.mimeType; saveTo = { model.save(file, it) }; saveLauncher.launch(file.name) }
+    // The server names a ZIP "<folder>.zip" for one folder, else "Simple Cloud.zip" (zips.py).
+    val saveZip = { files: List<Long>, folders: List<Long>, name: String ->
+        saveMime = "application/zip"; saveTo = { model.saveZip(files, folders, name, it) }; saveLauncher.launch(name)
+    }
+    val listing = state.listing
+    val selFiles = listing?.files.orEmpty().filter { "f${it.id}" in model.selected }
+    val selFolders = listing?.folders.orEmpty().filter { "d${it.id}" in model.selected }
+    val selecting = model.selected.isNotEmpty()
+    BackHandler(selecting) { model.clearSelection() }
 
     // Upload: pick files (persistent read access), queue them for this folder; ask once for notifications (13+)
     // so the progress notification shows.
@@ -146,8 +163,8 @@ fun FolderScreen(
             is FolderModel.Event.Message -> snackbar.showSnackbar(e.text)
             // The web's toast with "Undo" (8 s); Long here, and it stays while TalkBack reads it.
             is FolderModel.Event.Trashed -> {
-                val result = snackbar.showSnackbar(resources.getString(R.string.trashed, e.file.name), undo, duration = SnackbarDuration.Long)
-                if (result == SnackbarResult.ActionPerformed) model.restore(e.file)
+                val result = snackbar.showSnackbar(e.text, undo, duration = SnackbarDuration.Long)
+                if (result == SnackbarResult.ActionPerformed) model.restore(e.files)
             }
             null -> {}
         }
@@ -155,12 +172,28 @@ fun FolderScreen(
     }
 
     TabScreen(
-        title = folderName ?: stringResource(R.string.my_files),
+        title = if (selecting) pluralStringResource(R.plurals.selected_count, model.selected.size, model.selected.size)
+            else folderName ?: stringResource(R.string.my_files),
         bottomBar = bottomBar,
         navigationIcon = {
-            if (onBack != null) IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
+            if (selecting) IconButton(onClick = model::clearSelection) { Icon(painterResource(R.drawable.ic_x), stringResource(R.string.clear_selection)) }
+            else if (onBack != null) IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
         },
-        actions = {
+        actions = if (selecting) ({
+            // The web's selection bar: download (one file as itself, else one ZIP), move, delete.
+            IconButton(onClick = {
+                if (selFiles.size == 1 && selFolders.isEmpty()) saveFile(selFiles.single())
+                else saveZip(selFiles.map { it.id }, selFolders.map { it.id },
+                    if (selFiles.isEmpty() && selFolders.size == 1) selFolders.single().name + ".zip" else "Simple Cloud.zip")
+            }) { Icon(painterResource(R.drawable.ic_download), stringResource(R.string.download)) }
+            IconButton(onClick = {
+                dialog = Dialog.Move(selFolders.map { Target(it.id, it.name, true, it.parentId) } +
+                    selFiles.map { Target(it.id, it.name, false, it.folderId) })
+            }) { Icon(painterResource(R.drawable.ic_move), stringResource(R.string.move)) }
+            IconButton(onClick = {
+                if (selFolders.isEmpty()) model.deleteItems(selFiles, emptyList()) else dialog = Dialog.DeleteSelected(selFiles, selFolders.map { it.id })
+            }) { Icon(painterResource(R.drawable.ic_trash), stringResource(R.string.delete), tint = MaterialTheme.colorScheme.error) }
+        }) else ({
             IconButton(onClick = pickFiles) { Icon(painterResource(R.drawable.ic_upload), stringResource(R.string.upload)) }
             IconButton(onClick = { searching = !searching; if (!searching) model.search("") }) {
                 Icon(painterResource(if (searching) R.drawable.ic_x else R.drawable.ic_search),
@@ -185,7 +218,7 @@ fun FolderScreen(
                     MenuItem(R.string.trash, R.drawable.ic_trash) { moreMenu = false; onOpenTrash() }
                 }
             }
-        },
+        }),
         snackbarHost = snackbar,
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
@@ -207,7 +240,8 @@ fun FolderScreen(
             } else {
                 state.listing?.breadcrumbs?.takeIf { it.isNotEmpty() }?.let { Breadcrumbs(it, onCrumb) }
             }
-            Content(model, onOpenFolder, onViewImage, onSave = { file -> saving = file; saveLauncher.launch(file.name) },
+            Content(model, onOpenFolder, onViewImage, onSave = saveFile,
+                onZip = { folder -> saveZip(emptyList(), listOf(folder.id), folder.name + ".zip") },
                 onUpload = pickFiles, onDialog = { dialog = it })
         }
     }
@@ -229,9 +263,13 @@ fun FolderScreen(
                 else model.change(R.string.file_renamed) { it.renameFile(t.id, name) }
             }
         }
-        is Dialog.Move -> MoveDialog(d.target, onDismiss = close) { to ->
-            model.change(R.string.moved) { if (d.target.isFolder) it.moveFolder(d.target.id, to) else it.moveFile(d.target.id, to) }
+        is Dialog.Move -> MoveDialog(d.targets, onDismiss = close) { to ->
+            model.change(R.string.moved) { api -> d.targets.forEach { if (it.isFolder) api.moveFolder(it.id, to) else api.moveFile(it.id, to) } }
         }
+        is Dialog.DeleteSelected -> ConfirmDialog(
+            title = stringResource(R.string.delete_selected_title), text = stringResource(R.string.delete_selected_text),
+            confirm = stringResource(R.string.delete), onDismiss = close,
+        ) { model.deleteItems(d.files, d.folders); null }
         is Dialog.DeleteFolder -> ConfirmDialog(
             title = stringResource(R.string.delete_folder_title), text = stringResource(R.string.delete_folder_text, d.target.name),
             confirm = stringResource(R.string.delete), onDismiss = close,
@@ -246,8 +284,10 @@ fun FolderScreen(
             title = { Text(stringResource(R.string.downloading)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(Dimens.space3)) {
-                    Text(t.file.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    LinearProgressIndicator(progress = { t.progress }, modifier = Modifier.fillMaxWidth())
+                    Text(t.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    val p = t.progress
+                    if (p == null) LinearProgressIndicator(Modifier.fillMaxWidth()) // a ZIP has no size
+                    else LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
                 }
             },
             confirmButton = {},
@@ -263,10 +303,12 @@ private fun Content(
     onOpenFolder: (Folder) -> Unit,
     onViewImage: (FileItem) -> Unit,
     onSave: (FileItem) -> Unit,
+    onZip: (Folder) -> Unit,
     onUpload: () -> Unit,
     onDialog: (Dialog) -> Unit,
 ) {
     val state = model.state
+    val selecting = model.selected.isNotEmpty()
     val listing = state.listing
     when {
         listing == null && state.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -308,17 +350,23 @@ private fun Content(
                     state.error?.let { item { ErrorAlert(it, Modifier.padding(Dimens.space4)) } }
                     items(listing.folders, key = { "d${it.id}" }) { folder ->
                         val t = Target(folder.id, folder.name, isFolder = true, parent = folder.parentId)
-                        FolderRow(folder, onOpenFolder) {
+                        val key = "d${folder.id}"
+                        FolderRow(folder, onOpenFolder, selected = if (selecting) key in model.selected else null, onSelect = { model.toggle(key) }) {
+                            MenuItem(R.string.select, R.drawable.ic_check) { it(); model.toggle(key) }
+                            MenuItem(R.string.download_zip, R.drawable.ic_archive) { it(); onZip(folder) }
                             MenuItem(R.string.rename, R.drawable.ic_edit) { it(); onDialog(Dialog.Rename(t)) }
-                            MenuItem(R.string.move, R.drawable.ic_move) { it(); onDialog(Dialog.Move(t)) }
+                            MenuItem(R.string.move, R.drawable.ic_move) { it(); onDialog(Dialog.Move(listOf(t))) }
                             MenuItem(R.string.delete, R.drawable.ic_trash, danger = true) { it(); onDialog(Dialog.DeleteFolder(t)) }
                         }
                     }
                     items(listing.files, key = { "f${it.id}" }) { file ->
                         val t = Target(file.id, file.name, isFolder = false, parent = file.folderId)
-                        FileRow(file, onOpen = { if (file.viewable) onViewImage(file) else model.open(file) }, onSave = { onSave(file) }) {
+                        val key = "f${file.id}"
+                        FileRow(file, onOpen = { if (file.viewable) onViewImage(file) else model.open(file) }, onSave = { onSave(file) },
+                            selected = if (selecting) key in model.selected else null, onSelect = { model.toggle(key) }) {
+                            MenuItem(R.string.select, R.drawable.ic_check) { it(); model.toggle(key) }
                             MenuItem(R.string.rename, R.drawable.ic_edit) { it(); onDialog(Dialog.Rename(t)) }
-                            MenuItem(R.string.move, R.drawable.ic_move) { it(); onDialog(Dialog.Move(t)) }
+                            MenuItem(R.string.move, R.drawable.ic_move) { it(); onDialog(Dialog.Move(listOf(t))) }
                             MenuItem(R.string.delete, R.drawable.ic_trash, danger = true) { it(); model.trash(file) }
                         }
                     }
@@ -355,7 +403,8 @@ private fun Breadcrumbs(crumbs: List<Crumb>, onCrumb: (Crumb?) -> Unit) {
 sealed interface Dialog {
     data object NewFolder : Dialog
     data class Rename(val target: Target) : Dialog
-    data class Move(val target: Target) : Dialog
+    data class Move(val targets: List<Target>) : Dialog
+    data class DeleteSelected(val files: List<FileItem>, val folders: List<Long>) : Dialog // asked only when folders are in it
     data class DeleteFolder(val target: Target) : Dialog // files go to the trash without asking; folders ask
 }
 
@@ -384,19 +433,34 @@ private fun RowMenu(name: String, entries: @Composable (close: () -> Unit) -> Un
 }
 
 @Composable
-private fun FolderRow(folder: Folder, onOpen: (Folder) -> Unit, menu: @Composable (close: () -> Unit) -> Unit) {
+private fun FolderRow(
+    folder: Folder,
+    onOpen: (Folder) -> Unit,
+    selected: Boolean?,
+    onSelect: () -> Unit,
+    menu: @Composable (close: () -> Unit) -> Unit,
+) {
     ItemRow(
         icon = R.drawable.ic_folder,
         iconTint = SimpleCloudTheme.colors.accent, // the web's folder colour
         name = folder.name,
         details = stringResource(R.string.folder) + " · " + formatDate(folder.createdAt),
         onClick = { onOpen(folder) },
+        selected = selected,
+        onSelect = onSelect,
         trailing = { RowMenu(folder.name, menu) },
     )
 }
 
 @Composable
-private fun FileRow(file: FileItem, onOpen: () -> Unit, onSave: () -> Unit, menu: @Composable (close: () -> Unit) -> Unit) {
+private fun FileRow(
+    file: FileItem,
+    onOpen: () -> Unit,
+    onSave: () -> Unit,
+    selected: Boolean?,
+    onSelect: () -> Unit,
+    menu: @Composable (close: () -> Unit) -> Unit,
+) {
     val by = when {
         file.uploadedBy != null -> " · " + stringResource(R.string.uploaded_by, file.uploadedBy)
         file.viaLink -> " · " + stringResource(R.string.via_link)
@@ -408,6 +472,8 @@ private fun FileRow(file: FileItem, onOpen: () -> Unit, onSave: () -> Unit, menu
         name = file.name,
         details = sizeText(file.size) + " · " + formatDate(file.createdAt) + by,
         onClick = onOpen,
+        selected = selected,
+        onSelect = onSelect,
         trailing = {
             val label = stringResource(R.string.download) + ": " + file.name
             IconButton(onClick = onSave, modifier = Modifier.semantics { contentDescription = label }) {
@@ -418,7 +484,12 @@ private fun FileRow(file: FileItem, onOpen: () -> Unit, onSave: () -> Unit, menu
     )
 }
 
-/** A list row like the web's `.item`: 40dp icon tile, name (two lines at most), details, optional action. */
+/**
+ * A list row like the web's `.item`: 40dp icon tile, name (two lines at most), details, optional action.
+ * Long press selects it. While selecting ([selected] not null) a tap toggles it and a checkbox replaces
+ * the actions; selected rows get the web's `.is-selected` tint.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ItemRow(
     icon: Int,
@@ -426,11 +497,20 @@ private fun ItemRow(
     name: String,
     details: String,
     onClick: () -> Unit,
+    selected: Boolean?,
+    onSelect: () -> Unit,
     trailing: @Composable () -> Unit = {},
 ) {
+    val action = if (selected == null) {
+        // TalkBack: "double-tap to open", like the web's aria-label "Open <name>"; long press is offered as "Select".
+        Modifier.combinedClickable(onClickLabel = stringResource(R.string.open), onClick = onClick,
+            onLongClickLabel = stringResource(R.string.select), onLongClick = onSelect)
+    } else {
+        Modifier.background(if (selected) SimpleCloudTheme.colors.primarySoft else androidx.compose.ui.graphics.Color.Transparent)
+            .toggleable(selected, role = Role.Checkbox) { onSelect() }
+    }
     Row(
-        // TalkBack: "double-tap to open", like the web's aria-label "Open <name>".
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(onClickLabel = stringResource(R.string.open), onClick = onClick)
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).then(action)
             .padding(start = Dimens.space4, end = Dimens.space2, top = Dimens.space2, bottom = Dimens.space2),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
@@ -442,10 +522,12 @@ private fun ItemRow(
         Column(Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             // Size and date matter: two lines so large text still shows them.
-            Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            // fgMuted on the dark selection tint is 4.49:1, just under AA: selected rows use fg.
+            Text(details, style = MaterialTheme.typography.bodySmall,
+                color = if (selected == true) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        trailing()
+        if (selected == null) trailing() else Checkbox(selected, onCheckedChange = null, Modifier.size(Dimens.tap))
     }
 }
 

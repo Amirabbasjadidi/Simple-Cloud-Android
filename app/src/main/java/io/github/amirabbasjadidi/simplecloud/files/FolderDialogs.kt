@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
@@ -139,15 +140,16 @@ fun ConfirmDialog(title: String, text: String, confirm: String, onDismiss: () ->
 
 /**
  * The web's move dialog: every folder by its full path (a folder can't go into itself), the current
- * one preselected. [onConfirm] gets the chosen folder (null = My files) and returns an error or null.
+ * one preselected (My files when [targets] come from different folders). [onConfirm] gets the chosen
+ * folder (null = My files) and returns an error or null.
  */
 @Composable
-fun MoveDialog(target: Target, onDismiss: () -> Unit, onConfirm: suspend (Long?) -> String?) {
+fun MoveDialog(targets: List<Target>, onDismiss: () -> Unit, onConfirm: suspend (Long?) -> String?) {
     val context = LocalContext.current
     val root = stringResource(R.string.my_files)
     val loadFailed = stringResource(R.string.load_failed)
     var folders by remember { mutableStateOf<List<Destination>?>(null) }
-    var chosen by remember { mutableStateOf(target.parent) }
+    var chosen by remember { mutableStateOf(targets.first().parent.takeIf { p -> targets.all { it.parent == p } }) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -155,12 +157,15 @@ fun MoveDialog(target: Target, onDismiss: () -> Unit, onConfirm: suspend (Long?)
         val all = runCatching { withContext(Dispatchers.IO) { Account.call(context) { it.folders() } } }
         if (all.isFailure) error = loadFailed
         folders = listOf(Destination(null, root)) +
-            folderPaths(all.getOrDefault(emptyList()), notInside = target.id.takeIf { target.isFolder })
+            folderPaths(all.getOrDefault(emptyList()), notInside = targets.filter { it.isFolder }.map { it.id }.toSet())
     }
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(Dimens.radiusLg),
-        title = { Text(stringResource(R.string.move_title, target.name)) },
+        title = {
+            Text(if (targets.size == 1) stringResource(R.string.move_title, targets.first().name)
+                else pluralStringResource(R.plurals.move_many, targets.size, targets.size))
+        },
         text = {
             val list = folders
             if (list == null) CircularProgressIndicator() else Column {
@@ -172,7 +177,7 @@ fun MoveDialog(target: Target, onDismiss: () -> Unit, onConfirm: suspend (Long?)
             }
         },
         confirmButton = {
-            TextButton(enabled = folders != null && !busy && chosen != target.parent, onClick = {
+            TextButton(enabled = folders != null && !busy && targets.any { it.parent != chosen }, onClick = {
                 busy = true
                 scope.launch {
                     error = onConfirm(chosen)

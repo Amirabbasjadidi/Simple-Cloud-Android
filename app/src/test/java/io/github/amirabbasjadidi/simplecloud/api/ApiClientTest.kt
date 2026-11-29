@@ -246,6 +246,15 @@ class ApiClientTest {
         assertEquals("/api/trash", req.url.encodedPath)
     }
 
+    @Test fun deleteSeveralItems() {
+        respond(200, """{"success": true, "deleted_files": 5}""") // files.delete_items
+        assertEquals(5, api.deleteItems(listOf(1, 2), listOf(3)))
+        val req = request()
+        assertEquals("/api/items/delete", req.url.encodedPath)
+        assertEquals("""{"files":[1,2],"folders":[3]}""", req.body!!.utf8())
+        assertEquals("/files/zip?files=1,2&folders=", ApiClient.zipPath(listOf(1, 2), emptyList()))
+    }
+
     @Test fun ignoresUnknownFields() {
         respond(200, """{"folders": [{"id": 1, "name": "A", "parent_id": null, "created_at": "x", "color": "red"}], "extra": 1}""")
         assertEquals(listOf(Folder(1, "A", null, "x")), api.folders())

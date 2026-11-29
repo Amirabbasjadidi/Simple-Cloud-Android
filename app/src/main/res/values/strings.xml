@@ -124,6 +124,24 @@
     </plurals>
     <string name="trash_empty">سطل زباله خالی است.</string>
     <string name="go_to_files">رفتن به فایل‌ها</string>
+    <!-- multi-select (website terms unless marked) -->
+    <string name="select">انتخاب</string>
+    <string name="clear_selection">لغو انتخاب</string>
+    <plurals name="selected_count"> <!-- app-only: the web's «n مورد انتخاب شده» shortened to fit the top bar -->
+        <item quantity="one">%d مورد</item>
+        <item quantity="other">%d مورد</item>
+    </plurals>
+    <string name="delete_selected_title">موارد انتخاب‌شده حذف شوند؟</string>
+    <string name="delete_selected_text">پوشه‌های انتخاب‌شده حذف می‌شوند و همهٔ فایل‌های داخلشان به سطل زباله می‌روند.</string>
+    <plurals name="files_trashed">
+        <item quantity="one">%d فایل به سطل زباله رفت.</item>
+        <item quantity="other">%d فایل به سطل زباله رفت.</item>
+    </plurals>
+    <plurals name="move_many"> <!-- app-only: the web moves one item at a time -->
+        <item quantity="one">انتقال %d مورد</item>
+        <item quantity="other">انتقال %d مورد</item>
+    </plurals>
+    <string name="download_zip">دانلود به‌صورت ZIP</string>
     <!-- uploads (terms from the website unless marked) -->
     <string name="upload">بارگذاری</string>
     <string name="upload_files">بارگذاری فایل‌ها</string>

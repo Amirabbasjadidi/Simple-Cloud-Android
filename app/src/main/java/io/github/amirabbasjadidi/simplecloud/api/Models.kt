@@ -83,6 +83,9 @@ data class Restored(val folderId: Long? = null, val name: String)
 @Serializable
 internal data class Emptied(val deleted: Int)
 
+@Serializable
+internal data class ItemsDeleted(val deletedFiles: Int)
+
 /** POST /api/uploads. A 0-byte file is complete at once: `file` is set. */
 @Serializable
 data class UploadStart(val uploadId: String, val chunkSize: Long, val received: Long, val file: FileItem? = null)

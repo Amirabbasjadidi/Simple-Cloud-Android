@@ -14,6 +14,7 @@ class FolderPathsTest {
     }
 
     @Test fun movingAFolderLeavesOutItselfAndItsSubfolders() {
-        assertEquals(listOf(4L, 1L), folderPaths(folders, notInside = 2).map { it.id })
+        assertEquals(listOf(4L, 1L), folderPaths(folders, notInside = setOf(2)).map { it.id })
+        assertEquals(emptyList<Long>(), folderPaths(folders, notInside = setOf(1, 4)).map { it.id })
     }
 }

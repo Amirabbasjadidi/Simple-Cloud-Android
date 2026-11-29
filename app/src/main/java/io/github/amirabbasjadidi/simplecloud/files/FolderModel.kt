@@ -38,8 +38,8 @@ enum class Sort(val value: String, val label: Int) {
 /** What the screen shows: the listing (kept while refreshing), whether a request is running, and its error. */
 data class FolderState(val listing: Listing? = null, val loading: Boolean = true, val error: String? = null)
 
-/** A download in progress (open or save): the file and its progress 0..1. */
-data class Transfer(val file: FileItem, val progress: Float = 0f)
+/** A download in progress (open or save): its name and progress 0..1, null while unknown (a ZIP has no size). */
+data class Transfer(val name: String, val progress: Float? = 0f)
 
 /** One folder (null = the root "My files"), or a search across all folders while [query] is set. */
 class FolderModel(app: Application, private val folderId: Long?) : AndroidViewModel(app) {
@@ -54,14 +54,26 @@ class FolderModel(app: Application, private val folderId: Long?) : AndroidViewMo
     var transfer by mutableStateOf<Transfer?>(null)
         private set
 
+    /** Selected rows by their list key ("f12" file, "d3" folder), like the web's `state.selected`. */
+    var selected by mutableStateOf(emptySet<String>())
+        private set
+
+    fun toggle(key: String) {
+        selected = if (key in selected) selected - key else selected + key
+    }
+
+    fun clearSelection() {
+        selected = emptySet()
+    }
+
     /** One-off results for a snackbar or for opening a file; the screen clears it once shown. */
     var event by mutableStateOf<Event?>(null)
 
     sealed interface Event {
         data class Open(val file: FileItem, val local: File) : Event
         data class Message(val text: String) : Event
-        /** A file went to the trash: the snackbar offers "Undo". */
-        data class Trashed(val file: FileItem) : Event
+        /** Files went to the trash: the snackbar says [text] and offers "Undo". */
+        data class Trashed(val files: List<FileItem>, val text: String) : Event
     }
 
     private var loadJob: Job? = null
@@ -87,6 +99,7 @@ class FolderModel(app: Application, private val folderId: Long?) : AndroidViewMo
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
+        changed.tryEmit(Unit) // a move of several items may have moved some
         errorText(e, R.string.network_error)
     }
 
@@ -94,12 +107,24 @@ class FolderModel(app: Application, private val folderId: Long?) : AndroidViewMo
     fun trash(file: FileItem) {
         viewModelScope.launch {
             change(0) { it.deleteFile(file.id) }?.let { event = Event.Message(it); return@launch }
-            event = Event.Trashed(file)
+            event = Event.Trashed(listOf(file), getApplication<Application>().getString(R.string.trashed, file.name))
         }
     }
 
-    fun restore(file: FileItem) {
-        viewModelScope.launch { change(R.string.restored) { it.restore(file.id) }?.let { event = Event.Message(it) } }
+    /** The selection bar's delete (the screen asked first if there are folders). Undo only without folders, like the web. */
+    fun deleteItems(files: List<FileItem>, folders: List<Long>) {
+        viewModelScope.launch {
+            var n = 0
+            change(0) { n = it.deleteItems(files.map { f -> f.id }, folders) }?.let { event = Event.Message(it); return@launch }
+            val text = getApplication<Application>().resources.getQuantityString(R.plurals.files_trashed, n, n)
+            event = if (folders.isEmpty()) Event.Trashed(files, text) else Event.Message(text)
+        }
+    }
+
+    fun restore(files: List<FileItem>) {
+        viewModelScope.launch {
+            change(R.string.restored) { api -> files.forEach { api.restore(it.id) } }?.let { event = Event.Message(it) }
+        }
     }
 
     companion object {
@@ -117,6 +142,8 @@ class FolderModel(app: Application, private val folderId: Long?) : AndroidViewMo
                 val listing = withContext(Dispatchers.IO) {
                     Account.call(getApplication()) { it.files(folderId, query.ifBlank { null }, by, order) }
                 }
+                // Keep only selected rows that are still there (a reload after an upload mustn't drop the selection).
+                selected = selected.intersect(listing.folders.map { "d${it.id}" }.toSet() + listing.files.map { "f${it.id}" })
                 FolderState(listing, loading = false)
             } catch (e: CancellationException) {
                 throw e
@@ -138,14 +165,20 @@ class FolderModel(app: Application, private val folderId: Long?) : AndroidViewMo
     }
 
     /** Download to the cache, then the screen opens it with another app. */
-    fun open(file: FileItem) = runTransfer(file) { progress ->
+    fun open(file: FileItem) = runTransfer(file.name) { progress ->
         val local = Downloads.toCache(getApplication(), file, progress)
         event = Event.Open(file, local)
     }
 
     /** Download into a file the user picked. */
-    fun save(file: FileItem, uri: Uri) = runTransfer(file) { progress ->
-        Downloads.toUri(getApplication(), file, uri, progress)
+    fun save(file: FileItem, uri: Uri) = runTransfer(file.name) { progress ->
+        Downloads.toUri(getApplication(), file.downloadUrl, file.size, uri, progress)
+        event = Event.Message(getApplication<Application>().getString(R.string.saved))
+    }
+
+    /** Several files and folders as one ZIP the server builds (`/files/zip`), into a file the user picked. */
+    fun saveZip(files: List<Long>, folders: List<Long>, name: String, uri: Uri) = runTransfer(name, known = false) { progress ->
+        Downloads.toUri(getApplication(), ApiClient.zipPath(files, folders), 0, uri, progress)
         event = Event.Message(getApplication<Application>().getString(R.string.saved))
     }
 
@@ -154,9 +187,9 @@ class FolderModel(app: Application, private val folderId: Long?) : AndroidViewMo
         transfer = null
     }
 
-    private fun runTransfer(file: FileItem, work: suspend ((Float) -> Unit) -> Unit) {
+    private fun runTransfer(name: String, known: Boolean = true, work: suspend ((Float) -> Unit) -> Unit) {
         transferJob?.cancel()
-        transfer = Transfer(file)
+        transfer = Transfer(name, if (known) 0f else null)
         transferJob = viewModelScope.launch {
             try {
                 work { p -> transfer = transfer?.copy(progress = p) }
