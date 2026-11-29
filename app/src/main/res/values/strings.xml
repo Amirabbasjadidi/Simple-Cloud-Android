@@ -84,9 +84,46 @@
     <string name="file_renamed">نام فایل تغییر کرد.</string>
     <string name="folder_renamed">نام پوشه تغییر کرد.</string>
     <string name="move">انتقال</string>
-    <string name="move_title">انتقال «⁨%1$s⁩»</string>
+    <string name="move_title">انتقال «\u2068%1$s\u2069»</string>
     <string name="moved">منتقل شد.</string>
     <string name="folder">پوشه</string>
+    <!-- delete and trash (website terms; names quoted like the web's q()) -->
+    <string name="delete">حذف</string>
+    <string name="trashed">\u200F«\u2068%1$s\u2069» به سطل زباله رفت.</string>
+    <string name="undo">برگرداندن</string>
+    <string name="restored">بازگردانده شد.</string>
+    <string name="restored_named">\u200F«\u2068%1$s\u2069» بازگردانده شد.</string>
+    <string name="delete_folder_title">پوشه حذف شود؟</string>
+    <string name="delete_folder_text">\u200F«\u2068%1$s\u2069» حذف می‌شود. فایل‌هایش به سطل زباله می‌روند و می‌توانید برشان گردانید.</string>
+    <string name="folder_deleted">پوشه حذف شد. فایل‌هایش در سطل زباله هستند.</string>
+    <string name="trash">سطل زباله</string>
+    <string name="empty_trash">خالی کردن سطل زباله</string>
+    <plurals name="trash_intro">
+        <item quantity="one">فایل‌های حذف‌شده %1$d روز این‌جا می‌مانند و بعد برای همیشه پاک می‌شوند. تا آن موقع همچنان از فضای شما کم می‌کنند.</item>
+        <item quantity="other">فایل‌های حذف‌شده %1$d روز این‌جا می‌مانند و بعد برای همیشه پاک می‌شوند. تا آن موقع همچنان از فضای شما کم می‌کنند.</item>
+    </plurals>
+    <plurals name="trash_total">
+        <item quantity="one">%1$d فایل · %2$s که هنوز از فضای شما کم می‌کند</item>
+        <item quantity="other">%1$d فایل · %2$s که هنوز از فضای شما کم می‌کند</item>
+    </plurals>
+    <string name="trash_from">از: %1$s</string>
+    <plurals name="trash_days_left">
+        <item quantity="one">%1$d روز تا حذف همیشگی</item>
+        <item quantity="other">%1$d روز تا حذف همیشگی</item>
+    </plurals>
+    <string name="restore">بازگرداندن</string>
+    <string name="delete_forever">حذف همیشگی</string>
+    <string name="delete_forever_title">برای همیشه حذف شود؟</string>
+    <string name="delete_forever_text">\u200F«\u2068%1$s\u2069» برای همیشه حذف می‌شود. این کار برگشت‌پذیر نیست.</string>
+    <string name="deleted_forever">برای همیشه حذف شد.</string>
+    <string name="empty_trash_title">سطل زباله خالی شود؟</string>
+    <string name="empty_trash_text">همهٔ فایل‌های سطل زباله برای همیشه حذف می‌شوند. این کار برگشت‌پذیر نیست.</string>
+    <plurals name="emptied">
+        <item quantity="one">%1$d فایل برای همیشه حذف شد.</item>
+        <item quantity="other">%1$d فایل برای همیشه حذف شد.</item>
+    </plurals>
+    <string name="trash_empty">سطل زباله خالی است.</string>
+    <string name="go_to_files">رفتن به فایل‌ها</string>
     <!-- uploads (terms from the website unless marked) -->
     <string name="upload">بارگذاری</string>
     <string name="upload_files">بارگذاری فایل‌ها</string>

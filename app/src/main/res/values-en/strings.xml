@@ -83,9 +83,46 @@
     <string name="file_renamed">File renamed.</string>
     <string name="folder_renamed">Folder renamed.</string>
     <string name="move">Move</string>
-    <string name="move_title">Move “⁨%1$s⁩”</string>
+    <string name="move_title">Move “\u2068%1$s\u2069”</string>
     <string name="moved">Moved.</string>
     <string name="folder">Folder</string>
+    <!-- delete and trash -->
+    <string name="delete">Delete</string>
+    <string name="trashed">\u200E“\u2068%1$s\u2069” moved to the trash.</string>
+    <string name="undo">Undo</string>
+    <string name="restored">Restored.</string>
+    <string name="restored_named">\u200E“\u2068%1$s\u2069” restored.</string>
+    <string name="delete_folder_title">Delete folder?</string>
+    <string name="delete_folder_text">\u200E“\u2068%1$s\u2069” is removed. Its files go to the trash, where you can restore them.</string>
+    <string name="folder_deleted">Folder deleted. Its files are in the trash.</string>
+    <string name="trash">Trash</string>
+    <string name="empty_trash">Empty trash</string>
+    <plurals name="trash_intro">
+        <item quantity="one">Deleted files stay here for %1$d day, then they are deleted for good. Until then they still count toward your storage.</item>
+        <item quantity="other">Deleted files stay here for %1$d days, then they are deleted for good. Until then they still count toward your storage.</item>
+    </plurals>
+    <plurals name="trash_total">
+        <item quantity="one">%1$d file · %2$s still counting toward your storage</item>
+        <item quantity="other">%1$d files · %2$s still counting toward your storage</item>
+    </plurals>
+    <string name="trash_from">From: %1$s</string>
+    <plurals name="trash_days_left">
+        <item quantity="one">Deleted for good in %1$d day</item>
+        <item quantity="other">Deleted for good in %1$d days</item>
+    </plurals>
+    <string name="restore">Restore</string>
+    <string name="delete_forever">Delete forever</string>
+    <string name="delete_forever_title">Delete forever?</string>
+    <string name="delete_forever_text">\u200E“\u2068%1$s\u2069” will be deleted permanently. This cannot be undone.</string>
+    <string name="deleted_forever">Deleted permanently.</string>
+    <string name="empty_trash_title">Empty the trash?</string>
+    <string name="empty_trash_text">Every file in the trash will be deleted permanently. This cannot be undone.</string>
+    <plurals name="emptied">
+        <item quantity="one">%1$d file deleted permanently.</item>
+        <item quantity="other">%1$d files deleted permanently.</item>
+    </plurals>
+    <string name="trash_empty">The trash is empty.</string>
+    <string name="go_to_files">Go to files</string>
     <!-- uploads -->
     <string name="upload">Upload</string>
     <string name="upload_files">Upload files</string>

@@ -87,6 +87,24 @@ class ApiClient(
     fun renameFolder(id: Long, name: String) = patch("api/folders/$id", buildJsonObject { put("name", name) })
     fun moveFolder(id: Long, parentId: Long?) = patch("api/folders/$id", buildJsonObject { put("parent_id", parentId) })
 
+    // ---- trash (docs/api.md §3, §5)
+
+    /** To the trash (restorable until its purge date). */
+    fun deleteFile(id: Long) = delete("api/files/$id")
+
+    /** The folder and its subfolders are removed; their files go to the trash. */
+    fun deleteFolder(id: Long) = delete("api/folders/$id")
+
+    fun trash(): Trash = get("api/trash")
+
+    /** Back where it was (the root if that folder is gone; renamed on a clash). */
+    fun restore(id: Long): Restored = post("api/trash/$id/restore", buildJsonObject {})
+
+    fun deleteForever(id: Long) = delete("api/trash/$id")
+
+    /** Returns how many files were deleted. */
+    fun emptyTrash(): Int = call<Emptied>(Request.Builder().url(url("api/trash")).delete()).deleted
+
     /**
      * GET a file's bytes: [path] is a `download_url` / `preview_url` from a listing (relative to the
      * server). [from] > 0 asks for the rest only (`Range`, docs/api.md §3). The caller closes the response.
@@ -138,6 +156,10 @@ class ApiClient(
 
     private inline fun <reified T> post(path: String, body: JsonObject): T =
         call(Request.Builder().url(url(path)).post(body.toString().toRequestBody(JSON)))
+
+    private fun delete(path: String) {
+        call<JsonObject>(Request.Builder().url(url(path)).delete())
+    }
 
     private fun patch(path: String, body: JsonObject) {
         call<JsonObject>(Request.Builder().url(url(path)).patch(body.toString().toRequestBody(JSON)))

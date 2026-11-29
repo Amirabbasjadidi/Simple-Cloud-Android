@@ -60,6 +60,8 @@ class FolderModel(app: Application, private val folderId: Long?) : AndroidViewMo
     sealed interface Event {
         data class Open(val file: FileItem, val local: File) : Event
         data class Message(val text: String) : Event
+        /** A file went to the trash: the snackbar offers "Undo". */
+        data class Trashed(val file: FileItem) : Event
     }
 
     private var loadJob: Job? = null
@@ -75,17 +77,29 @@ class FolderModel(app: Application, private val folderId: Long?) : AndroidViewMo
 
     /**
      * Rename, move, new folder…: runs [block] on the server, then every open folder reloads (a move
-     * changes two of them) and a snackbar says [done]. Returns the error to show in the dialog, or null.
+     * changes two of them) and a snackbar says [done] (0 = nothing). Returns the error to show in the dialog, or null.
      */
     suspend fun change(done: Int, block: (ApiClient) -> Unit): String? = try {
         withContext(Dispatchers.IO) { Account.call(getApplication(), block) }
-        event = Event.Message(getApplication<Application>().getString(done))
+        if (done != 0) event = Event.Message(getApplication<Application>().getString(done))
         changed.tryEmit(Unit)
         null
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
         errorText(e, R.string.network_error)
+    }
+
+    /** A file goes to the trash without asking (the web's way): the snackbar's "Undo" restores it. */
+    fun trash(file: FileItem) {
+        viewModelScope.launch {
+            change(0) { it.deleteFile(file.id) }?.let { event = Event.Message(it); return@launch }
+            event = Event.Trashed(file)
+        }
+    }
+
+    fun restore(file: FileItem) {
+        viewModelScope.launch { change(R.string.restored) { it.restore(file.id) }?.let { event = Event.Message(it) } }
     }
 
     companion object {
@@ -156,16 +170,16 @@ class FolderModel(app: Application, private val folderId: Long?) : AndroidViewMo
         }
     }
 
-    private suspend fun errorText(e: Exception, fallback: Int = R.string.load_failed): String {
-        val app = getApplication<Application>()
-        return when (e) {
-            is ApiException -> withContext(Dispatchers.IO) {
-                val server = Account.session.value?.server
-                if (server == null) e.message.orEmpty()
-                else ServerText.translate(server.toHttpUrl(), e.message.orEmpty(), AppSettings.language(app))
-            }
-            is IOException -> app.getString(R.string.network_error)
-            else -> app.getString(fallback)
-        }
+    private suspend fun errorText(e: Exception, fallback: Int = R.string.load_failed) = errorText(getApplication(), e, fallback)
+}
+
+/** What to tell the user about a failed request: the server's message in the UI language, or a network error. */
+suspend fun errorText(app: Application, e: Exception, fallback: Int): String = when (e) {
+    is ApiException -> withContext(Dispatchers.IO) {
+        val server = Account.session.value?.server
+        if (server == null) e.message.orEmpty()
+        else ServerText.translate(server.toHttpUrl(), e.message.orEmpty(), AppSettings.language(app))
     }
+    is IOException -> app.getString(R.string.network_error)
+    else -> app.getString(fallback)
 }
