@@ -173,6 +173,15 @@ its own "copied" confirmation, so the snackbar «پیوند کپی شد.» only 
 with names, empty texts and the same actions. Names inside sentences («مقصد: …», «از: …», «آپلود
 توسط …») are bidi-isolated so a Latin name doesn't reorder the Persian line.
 
+### Fetch from URL («دریافت از نشانی», Files tab → top bar menu)
+The web's fetch page as a screen: «نشانی‌ها (هر خط یکی)» (multi-line, LTR, URL keyboard) with the
+web's hint as supporting text, «ذخیره در: path» as a button opening the folder list (the folder
+being viewed preselected, like the web's `?folder=`), and a full-width primary «شروع دانلود». Then
+«دانلودها»: each job's URL (LTR), a progress bar (success colour when done, danger when failed,
+indeterminate while the size is unknown), the status in the web's words with size / name / the
+server's error translated, and «دانلود» (done) plus «انصراف» / «برداشتن». The list refreshes every
+second while a job is waiting or running (every 5 s after an error), then stops, like fetch.js.
+
 ### Trash («سطل زباله», Files tab → top bar menu)
 The web's Trash page as a screen in the Files tab (back returns to the folder): the intro with the
 number of days (taken from the files' own `purge_at − deleted_at`, the API has no setting for it),

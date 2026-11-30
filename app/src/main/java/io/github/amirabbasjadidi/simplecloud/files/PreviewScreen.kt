@@ -133,10 +133,9 @@ class PreviewModel(app: Application, val file: FileItem) : AndroidViewModel(app)
         private set
     var error by mutableStateOf<String?>(null)
         private set
-    var transfer by mutableStateOf<Transfer?>(null)
-        private set
     var event by mutableStateOf<FolderModel.Event?>(null)
-    private var transferJob: Job? = null
+    private val transfers = Transfers(app, viewModelScope) { event = FolderModel.Event.Message(it) }
+    val transfer get() = transfers.transfer
 
     /** Video and audio stream from preview_url with Range, sending the token; nothing plays until the user taps play. */
     val player: ExoPlayer? = if (file.previewKind == "video" || file.previewKind == "audio") {
@@ -207,27 +206,9 @@ class PreviewModel(app: Application, val file: FileItem) : AndroidViewModel(app)
         event = FolderModel.Event.Message(getApplication<Application>().getString(R.string.saved))
     }
 
-    fun cancelTransfer() {
-        transferJob?.cancel()
-        transfer = null
-    }
+    fun cancelTransfer() = transfers.cancel()
 
-    // shortcut: the same small download runner as FolderModel's; share it if a third screen needs one.
-    private fun runTransfer(work: suspend ((Float) -> Unit) -> Unit) {
-        transferJob?.cancel()
-        transfer = Transfer(file.name)
-        transferJob = viewModelScope.launch {
-            try {
-                work { p -> transfer = transfer?.copy(progress = p) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                event = FolderModel.Event.Message(errorText(getApplication(), e, R.string.download_failed))
-            } finally {
-                transfer = null
-            }
-        }
-    }
+    private fun runTransfer(work: suspend ((Float) -> Unit) -> Unit) = transfers.run(file.name, work = work)
 
     override fun onCleared() {
         player?.release()

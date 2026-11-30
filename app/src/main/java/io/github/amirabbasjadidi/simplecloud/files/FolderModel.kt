@@ -51,8 +51,8 @@ class FolderModel(app: Application, private val folderId: Long?) : AndroidViewMo
         private set
     var sort by mutableStateOf(Sort.entries.find { it.value == prefs.getString("sort", null) } ?: Sort.NEWEST)
         private set
-    var transfer by mutableStateOf<Transfer?>(null)
-        private set
+    private val transfers = Transfers(app, viewModelScope) { event = Event.Message(it) }
+    val transfer get() = transfers.transfer
 
     /** Selected rows by their list key ("f12" file, "d3" folder), like the web's `state.selected`. */
     var selected by mutableStateOf(emptySet<String>())
@@ -78,7 +78,6 @@ class FolderModel(app: Application, private val folderId: Long?) : AndroidViewMo
 
     private var loadJob: Job? = null
     private var thumbJob: Job? = null
-    private var transferJob: Job? = null
 
     init {
         load()
@@ -207,26 +206,9 @@ class FolderModel(app: Application, private val folderId: Long?) : AndroidViewMo
         event = Event.Message(getApplication<Application>().getString(R.string.saved))
     }
 
-    fun cancelTransfer() {
-        transferJob?.cancel()
-        transfer = null
-    }
+    fun cancelTransfer() = transfers.cancel()
 
-    private fun runTransfer(name: String, known: Boolean = true, work: suspend ((Float) -> Unit) -> Unit) {
-        transferJob?.cancel()
-        transfer = Transfer(name, if (known) 0f else null)
-        transferJob = viewModelScope.launch {
-            try {
-                work { p -> transfer = transfer?.copy(progress = p) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                event = Event.Message(errorText(e, R.string.download_failed))
-            } finally {
-                transfer = null
-            }
-        }
-    }
+    private fun runTransfer(name: String, known: Boolean = true, work: suspend ((Float) -> Unit) -> Unit) = transfers.run(name, known, work)
 
     private suspend fun errorText(e: Exception, fallback: Int = R.string.load_failed) = errorText(getApplication(), e, fallback)
 }

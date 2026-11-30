@@ -41,6 +41,7 @@ import io.github.amirabbasjadidi.simplecloud.files.PreviewScreen
 import io.github.amirabbasjadidi.simplecloud.files.LinkFormScreen
 import io.github.amirabbasjadidi.simplecloud.files.LinkTarget
 import io.github.amirabbasjadidi.simplecloud.files.LinksScreen
+import io.github.amirabbasjadidi.simplecloud.files.FetchScreen
 import io.github.amirabbasjadidi.simplecloud.api.ApiClient
 import io.github.amirabbasjadidi.simplecloud.api.FileItem
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -60,6 +61,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class PreviewRoute(val file: String) // the FileItem as JSON
 @Serializable data class LinkRoute(val target: String) // a LinkTarget as JSON
 @Serializable object LinksRoute
+@Serializable data class FetchRoute(val folderId: Long?, val path: String?)
 @Serializable object TransfersRoute
 @Serializable object SettingsRoute // the Settings tab: settings and the backup screen
 @Serializable object SettingsHomeRoute
@@ -98,6 +100,7 @@ fun AppShell() {
                         onPreview = { nav.navigate(PreviewRoute(ApiClient.json.encodeToString(FileItem.serializer(), it))) },
                         onLink = { nav.navigate(LinkRoute(ApiClient.json.encodeToString(LinkTarget.serializer(), it))) },
                         onOpenLinks = { nav.navigate(LinksRoute) { launchSingleTop = true } },
+                        onFetch = { path -> nav.navigate(FetchRoute(folder.id, path)) { launchSingleTop = true } },
                     )
                 }
                 composable<PreviewRoute> { entry ->
@@ -106,6 +109,10 @@ fun AppShell() {
                 }
                 composable<LinkRoute> { entry ->
                     LinkFormScreen(ApiClient.json.decodeFromString(LinkTarget.serializer(), entry.toRoute<LinkRoute>().target), onBack = { nav.popBackStack() })
+                }
+                composable<FetchRoute> { entry ->
+                    val r = entry.toRoute<FetchRoute>()
+                    FetchScreen(r.folderId, r.path, onBack = { nav.popBackStack() })
                 }
                 composable<LinksRoute> { LinksScreen(bottomBar = { if (!wide) BottomBar(nav) }, onBack = { nav.popBackStack() }) }
                 composable<TrashRoute> { TrashScreen(bottomBar = { if (!wide) BottomBar(nav) }, onBack = { nav.popBackStack() }) }

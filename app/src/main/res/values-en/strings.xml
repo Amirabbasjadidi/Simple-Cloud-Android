@@ -200,6 +200,22 @@
         <item quantity="one">%1$d/%2$d file</item>
         <item quantity="other">%1$d/%2$d files</item>
     </plurals>
+    <!-- fetch from URL -->
+    <string name="fetch_menu">Fetch from URL</string>
+    <string name="fetch_title">Fetch files from URLs</string>
+    <string name="fetch_urls">URLs (one per line)</string>
+    <string name="fetch_hint">Downloads run on the server in the background. You can leave this page; progress is kept.</string>
+    <string name="save_to">Save to</string>
+    <string name="start_download">Start download</string>
+    <string name="fetch_jobs">Downloads</string>
+    <string name="no_fetches">No downloads yet.</string>
+    <string name="enter_url">Enter at least one URL.</string>
+    <string name="download_started">Download started.</string>
+    <string name="fetch_running">Downloading</string>
+    <string name="fetch_done">Done</string>
+    <string name="fetch_failed">Failed</string>
+    <string name="fetch_cancelled">Cancelled</string>
+    <string name="progress">Progress</string>
     <!-- uploads -->
     <string name="upload">Upload</string>
     <string name="upload_files">Upload files</string>
