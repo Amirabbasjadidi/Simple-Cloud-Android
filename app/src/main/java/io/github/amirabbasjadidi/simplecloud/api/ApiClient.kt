@@ -63,6 +63,9 @@ class ApiClient(
 
     fun me(): Me = get("api/me")
 
+    /** Bytes used (trash included), reserved by unfinished uploads, and the quota (null = none). */
+    fun usage(): Usage = get("api/usage")
+
     /** The device signs itself out (docs/api.md §1); afterwards the token gets 401 device_revoked. */
     fun signOut() {
         call<JsonObject>(Request.Builder().url(url("api/devices/me")).delete())

@@ -216,6 +216,10 @@
     <string name="fetch_failed">Failed</string>
     <string name="fetch_cancelled">Cancelled</string>
     <string name="progress">Progress</string>
+    <!-- storage -->
+    <string name="storage_used">Storage used</string>
+    <string name="usage_of">%1$s of %2$s used (%3$s)</string>
+    <string name="usage_no_quota">%1$s used · no quota</string>
     <!-- uploads -->
     <string name="upload">Upload</string>
     <string name="upload_files">Upload files</string>

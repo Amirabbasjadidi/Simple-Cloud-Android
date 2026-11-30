@@ -1,5 +1,15 @@
 package io.github.amirabbasjadidi.simplecloud.settings
 
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.layout.Arrangement
+import io.github.amirabbasjadidi.simplecloud.api.Usage
+import io.github.amirabbasjadidi.simplecloud.files.sizeText
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.text.NumberFormat
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.clickable
@@ -65,6 +75,7 @@ fun SettingsScreen(bottomBar: @Composable () -> Unit, onOpenBackup: () -> Unit) 
             session?.let { s ->
                 Value(stringResource(R.string.server), s.server.removeSuffix("/"), ltr = true)
                 Value(stringResource(R.string.username), s.username, ltr = true)
+                StorageUsage()
                 TextButton(
                     onClick = { confirmSignOut = true },
                     modifier = Modifier.padding(horizontal = Dimens.space2).heightIn(min = Dimens.tap),
@@ -171,5 +182,38 @@ private fun ChoiceRow(text: String, selected: Boolean, language: String? = null,
                 if (language == null) it else it.copy(localeList = LocaleList(language), textDirection = TextDirection.Content)
             },
         )
+    }
+}
+
+/**
+ * The web's sidebar usage box: a bar when there is a quota (danger from 90 %), then «x از y
+ * استفاده‌شده (n٪)» or «x استفاده‌شده · بدون سهمیه». Used counts unfinished uploads too, like the web.
+ * Informational: nothing is shown if it can't be loaded.
+ */
+@Composable
+private fun StorageUsage() {
+    val context = LocalContext.current
+    val usage by produceState<Usage?>(null) {
+        value = runCatching { withContext(Dispatchers.IO) { Account.call(context) { it.usage() } } }.getOrNull()
+    }
+    val u = usage ?: return
+    val used = u.used + u.reserved
+    val locale = LocalConfiguration.current.locales[0]
+    Column(Modifier.fillMaxWidth().padding(horizontal = Dimens.space4, vertical = Dimens.space2).semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(Dimens.space1)) {
+        Text(stringResource(R.string.storage_used), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val quota = u.quota
+        if (quota != null && quota > 0) {
+            val fraction = (used.toFloat() / quota).coerceIn(0f, 1f)
+            LinearProgressIndicator(
+                progress = { fraction }, modifier = Modifier.fillMaxWidth(),
+                color = if (fraction >= 0.9f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            )
+            val percent = NumberFormat.getPercentInstance(locale).format(Math.round(fraction * 100) / 100.0)
+            Text(stringResource(R.string.usage_of, sizeText(used), sizeText(quota), percent), style = MaterialTheme.typography.bodyMedium)
+        } else {
+            Text(stringResource(R.string.usage_no_quota, sizeText(used)), style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }
