@@ -121,6 +121,16 @@ Status-bar icons are white while it is open. If camera access is denied: a messa
 - Delete (last menu entry, danger colour like `.menu-item.danger`): a file goes to the trash at
   once and a snackbar ««name» به سطل زباله رفت.» offers «برگرداندن» (the web's 8 s toast; here
   Material's long duration). A folder asks first («پوشه حذف شود؟», danger «حذف»).
+- Multi-select (the web's checkboxes + selection bar): long press a row, or «انتخاب» in its menu
+  (so it doesn't depend on a gesture; TalkBack also offers the long press as «انتخاب»). While
+  selecting, a tap toggles a row, a checkbox replaces its actions, and selected rows get primarySoft
+  (details in fg there: fgMuted on dark primarySoft is 4.49:1). The top bar becomes the selection
+  bar: close («لغو انتخاب»), «n مورد» (app-only: the web's «n مورد انتخاب شده» doesn't fit), then
+  download, move, delete (danger). Back clears the selection. Download = one file as itself, else
+  one ZIP from `/files/zip` named like the server does («folder.zip» / «Simple Cloud.zip»), with an
+  indeterminate bar (no size). Move takes several items (app-only; the web moves one at a time).
+  Delete: files go to the trash with Undo; with folders it asks first and has no Undo, like the web.
+- Folder menu: «دانلود به‌صورت ZIP».
 - Sentences that start with a quoted name begin with a direction mark (RLM in Persian, LRM in
   English): Android picks a paragraph's direction from its first strong letter and ignores the
   bidi isolates, so a Latin name would otherwise turn a Persian sentence left-to-right.

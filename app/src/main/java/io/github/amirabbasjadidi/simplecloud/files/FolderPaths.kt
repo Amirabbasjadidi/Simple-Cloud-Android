@@ -8,13 +8,13 @@ data class Destination(val id: Long?, val path: String)
 
 /**
  * Every folder as "A / B / C", sorted the way people read names in the UI language. [notInside]
- * leaves out that folder and everything under it (a folder can't move into itself, like the web's move dialog).
+ * leaves out those folders and everything under them (a folder can't move into itself, like the web's move dialog).
  */
-fun folderPaths(folders: List<Folder>, notInside: Long? = null): List<Destination> {
+fun folderPaths(folders: List<Folder>, notInside: Set<Long> = emptySet()): List<Destination> {
     val byId = folders.associateBy { it.id }
     fun chain(f: Folder) = generateSequence(f) { it.parentId?.let(byId::get) }
     val collator = Collator.getInstance()
-    return folders.filter { f -> notInside == null || chain(f).none { it.id == notInside } }
+    return folders.filter { f -> chain(f).none { it.id in notInside } }
         .map { f -> Destination(f.id, chain(f).toList().reversed().joinToString(" / ") { it.name }) }
         .sortedWith(compareBy(collator) { it.path })
 }

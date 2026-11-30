@@ -123,6 +123,24 @@
     </plurals>
     <string name="trash_empty">The trash is empty.</string>
     <string name="go_to_files">Go to files</string>
+    <!-- multi-select -->
+    <string name="select">Select</string>
+    <string name="clear_selection">Clear selection</string>
+    <plurals name="selected_count">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <string name="delete_selected_title">Delete selected items?</string>
+    <string name="delete_selected_text">The selected folders are removed. All files inside them go to the trash.</string>
+    <plurals name="files_trashed">
+        <item quantity="one">%d file moved to the trash.</item>
+        <item quantity="other">%d files moved to the trash.</item>
+    </plurals>
+    <plurals name="move_many">
+        <item quantity="one">Move %d item</item>
+        <item quantity="other">Move %d items</item>
+    </plurals>
+    <string name="download_zip">Download as ZIP</string>
     <!-- uploads -->
     <string name="upload">Upload</string>
     <string name="upload_files">Upload files</string>

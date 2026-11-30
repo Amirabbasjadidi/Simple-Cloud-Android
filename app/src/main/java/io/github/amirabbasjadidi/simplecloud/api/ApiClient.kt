@@ -3,7 +3,9 @@ package io.github.amirabbasjadidi.simplecloud.api
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNamingStrategy
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -94,6 +96,12 @@ class ApiClient(
 
     /** The folder and its subfolders are removed; their files go to the trash. */
     fun deleteFolder(id: Long) = delete("api/folders/$id")
+
+    /** Several at once: files to the trash, folders removed (their files to the trash). Returns how many files. */
+    fun deleteItems(files: List<Long>, folders: List<Long>): Int = post<ItemsDeleted>("api/items/delete", buildJsonObject {
+        put("files", JsonArray(files.map(::JsonPrimitive)))
+        put("folders", JsonArray(folders.map(::JsonPrimitive)))
+    }).deletedFiles
 
     fun trash(): Trash = get("api/trash")
 
@@ -188,6 +196,10 @@ class ApiClient(
     }
 
     companion object {
+        /** `GET /files/zip` path for [download] (streamed, no size, no resume). */
+        fun zipPath(files: List<Long>, folders: List<Long>): String =
+            "/files/zip?files=${files.joinToString(",")}&folders=${folders.joinToString(",")}"
+
         @OptIn(ExperimentalSerializationApi::class)
         internal val json = Json {
             ignoreUnknownKeys = true // the server may add fields
