@@ -77,6 +77,7 @@ class FolderModel(app: Application, private val folderId: Long?) : AndroidViewMo
     }
 
     private var loadJob: Job? = null
+    private var thumbJob: Job? = null
     private var transferJob: Job? = null
 
     init {
@@ -144,11 +145,35 @@ class FolderModel(app: Application, private val folderId: Long?) : AndroidViewMo
                 }
                 // Keep only selected rows that are still there (a reload after an upload mustn't drop the selection).
                 selected = selected.intersect(listing.folders.map { "d${it.id}" }.toSet() + listing.files.map { "f${it.id}" })
+                makeThumbs(listing)
                 FolderState(listing, loading = false)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 state.copy(loading = false, error = errorText(e))
+            }
+        }
+    }
+
+    /**
+     * Draws the missing PDF/video thumbnails of this listing one at a time (static/thumbs.js); a new
+     * listing replaces the queue. Each one shows as soon as it is stored.
+     */
+    private fun makeThumbs(listing: Listing) {
+        thumbJob?.cancel()
+        val todo = listing.files.filter(Thumbs::needed)
+        if (todo.isEmpty()) return
+        thumbJob = viewModelScope.launch {
+            for (file in todo) {
+                val thumb = try {
+                    Thumbs.make(getApplication(), file)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null // the server refused it: leave it as it is
+                } ?: continue
+                val current = state.listing ?: return@launch
+                state = state.copy(listing = current.copy(files = current.files.map { if (it.id == file.id) it.copy(thumb = thumb) else it }))
             }
         }
     }

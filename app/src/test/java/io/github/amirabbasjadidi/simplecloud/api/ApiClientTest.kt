@@ -255,6 +255,15 @@ class ApiClientTest {
         assertEquals("/files/zip?files=1,2&folders=", ApiClient.zipPath(listOf(1, 2), emptyList()))
     }
 
+    @Test fun putThumb() {
+        respond(200, """{"success": true, "thumb": "none"}""") // thumbs.put_thumb
+        assertEquals("none", api.putThumb(18, ByteArray(0)))
+        val req = request()
+        assertEquals("PUT", req.method)
+        assertEquals("/files/18/thumb", req.url.encodedPath)
+        assertEquals("image/jpeg", req.headers["Content-Type"])
+    }
+
     @Test fun ignoresUnknownFields() {
         respond(200, """{"folders": [{"id": 1, "name": "A", "parent_id": null, "created_at": "x", "color": "red"}], "extra": 1}""")
         assertEquals(listOf(Folder(1, "A", null, "x")), api.folders())

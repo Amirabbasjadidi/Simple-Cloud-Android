@@ -134,6 +134,14 @@ Status-bar icons are white while it is open. If camera access is denied: a messa
 - Sentences that start with a quoted name begin with a direction mark (RLM in Persian, LRM in
   English): Android picks a paragraph's direction from its first strong letter and ignores the
   bidi isolates, so a Latin name would otherwise turn a Persian sentence left-to-right.
+- Thumbnails in the 40dp tile (cropped, 8dp corners), over the kind icon so a failed load just
+  shows the icon (the web's `onerror`): images load `preview_url` (Coil decodes at tile size; the
+  server has no smaller size), PDF/video/audio load `thumb_url` when `thumb` is `ready` (audio also
+  when `missing`: the server reads the cover then). Missing PDF/video thumbnails are drawn on the
+  phone one at a time, like static/thumbs.js: PDF page 1 (PdfRenderer, PDFs ≤ 50 MB, white paper)
+  or a video frame at min(1 s, duration/10) (MediaMetadataRetriever over HTTP with the token), 320 px
+  wide, JPEG 75 (lower if over 300 KB), PUT to the server. A file that can't be drawn gets an empty
+  PUT ("none"); a failed download is left for the next visit.
 - Images open in a full-screen viewer (dark in both themes, pinch / double-tap zoom). Other files
   download with a progress dialog and open in another app; the download button saves a copy where
   the user picks.
