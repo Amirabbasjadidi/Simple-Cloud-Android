@@ -41,6 +41,7 @@ import io.github.amirabbasjadidi.simplecloud.R
 import io.github.amirabbasjadidi.simplecloud.ui.TabScreen
 import io.github.amirabbasjadidi.simplecloud.ui.theme.Dimens
 import io.github.amirabbasjadidi.simplecloud.auth.Account
+import io.github.amirabbasjadidi.simplecloud.update.UpdateSection
 import androidx.compose.material3.AlertDialog
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
@@ -100,6 +101,10 @@ fun SettingsScreen(bottomBar: @Composable () -> Unit, onOpenBackup: () -> Unit) 
                 Icon(painterResource(R.drawable.ic_chevron), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             HorizontalDivider(Modifier.padding(vertical = Dimens.space2))
+            if (session != null) {
+                UpdateSection(heading = { Heading(it) }, value = { label, v -> Value(label, v, ltr = true) })
+                HorizontalDivider(Modifier.padding(vertical = Dimens.space2))
+            }
             Heading(stringResource(R.string.appearance))
             Column(Modifier.selectableGroup()) {
                 ChoiceRow(stringResource(R.string.theme_system), theme == AppSettings.Theme.SYSTEM) { AppSettings.setTheme(activity, AppSettings.Theme.SYSTEM) }

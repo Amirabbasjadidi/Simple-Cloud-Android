@@ -19,6 +19,7 @@ import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -74,10 +75,19 @@ private enum class Tab(val route: Any, @StringRes val label: Int, @DrawableRes v
     Settings(SettingsRoute, R.string.nav_settings, R.drawable.ic_settings),
 }
 
-/** The three top-level tabs: a bottom bar on phones in portrait, a side rail when wider (landscape, tablets). */
+/**
+ * The three top-level tabs: a bottom bar on phones in portrait, a side rail when wider (landscape, tablets).
+ * [openSettings]: the update notification was tapped; [onSettingsOpened] clears it.
+ */
 @Composable
-fun AppShell() {
+fun AppShell(openSettings: Boolean = false, onSettingsOpened: () -> Unit = {}) {
     val nav = rememberNavController()
+    LaunchedEffect(openSettings) {
+        if (openSettings) {
+            nav.openTab(Tab.Settings)
+            onSettingsOpened()
+        }
+    }
     val wide = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= 600.dp
     val host: @Composable () -> Unit = {
         NavHost(nav, startDestination = FilesRoute, modifier = Modifier.fillMaxSize()) {

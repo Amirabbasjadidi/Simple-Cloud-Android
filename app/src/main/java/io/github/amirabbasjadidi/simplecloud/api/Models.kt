@@ -9,6 +9,18 @@ import kotlinx.serialization.Transient
 @Serializable
 data class VersionInfo(val name: String, val api: Int)
 
+/** The Android app on the server (docs/api.md §8). [notes]: "fa" / "en", either may be empty. */
+@Serializable
+data class AppRelease(
+    val versionName: String,
+    val versionCode: Long,
+    val size: Long,
+    val sha256: String,
+    val downloadUrl: String,
+    val notes: Map<String, String> = emptyMap(),
+    val minVersionCode: Long? = null,
+)
+
 @Serializable
 data class Device(val id: Long, val name: String)
 

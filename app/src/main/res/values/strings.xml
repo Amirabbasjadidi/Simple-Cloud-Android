@@ -221,6 +221,25 @@
     <string name="storage_used">فضای استفاده‌شده</string>
     <string name="usage_of">%1$s از %2$s استفاده‌شده (%3$s)</string>
     <string name="usage_no_quota">%1$s استفاده‌شده · بدون سهمیه</string>
+    <!-- in-app update (Settings; terms from the server's app page) -->
+    <string name="update">به‌روزرسانی</string>
+    <string name="installed_version">نسخهٔ نصب‌شده</string>
+    <string name="update_checking">در حال بررسی…</string>
+    <string name="update_none">برنامه به‌روز است.</string>
+    <string name="update_no_apk">هنوز برنامهٔ اندرویدی بارگذاری نشده است.</string> <!-- server -->
+    <string name="update_check">بررسی دوباره</string>
+    <string name="update_available">نسخهٔ \u2068%1$s\u2069 آماده است · %2$s</string>
+    <string name="release_notes">یادداشت‌های انتشار</string> <!-- server -->
+    <string name="update_install">دانلود و نصب</string>
+    <string name="update_required_title">به‌روزرسانی لازم است</string>
+    <string name="update_required_text">این نسخهٔ برنامه دیگر با سرور شما کار نمی‌کند. برای ادامه، نسخهٔ \u2068%1$s\u2069 را نصب کنید. فایل‌ها و اتصال شما می‌مانند.</string>
+    <string name="update_permission_title">اجازهٔ نصب</string>
+    <string name="update_permission_text">برای نصب به‌روزرسانی، اندروید باید به سیمپل کلاد اجازهٔ نصب برنامه بدهد. در صفحهٔ بعد «اجازه از این منبع» را روشن کنید و برگردید.</string>
+    <string name="update_bad_file">فایل دانلودشده با نسخهٔ روی سرور یکی نیست. دوباره امتحان کنید.</string>
+    <string name="update_bad_signature">این فایل با کلید این برنامه امضا نشده و نصب نمی‌شود. به مدیر سرور خبر دهید.</string>
+    <string name="update_channel">به‌روزرسانی برنامه</string>
+    <string name="update_notify_title">نسخهٔ \u2068%1$s\u2069 سیمپل کلاد آماده است</string>
+    <string name="update_notify_text">برای نصب بزنید.</string>
     <!-- uploads (terms from the website unless marked) -->
     <string name="upload">بارگذاری</string>
     <string name="upload_files">بارگذاری فایل‌ها</string>

@@ -44,6 +44,22 @@ class ApiClientTest {
         throw AssertionError()
     }
 
+    // ---- app updates (docs/api.md §8)
+
+    @Test fun appRelease() {
+        respond(200, """{"version_name": "1.2.3", "version_code": 10203, "size": 27706509, "sha256": "5da8",
+            "download_url": "/app/android.apk", "notes": {"fa": "", "en": "Fixes"}, "min_version_code": null,
+            "uploaded_at": 1795000000.0}""") // apps.py
+        assertEquals(AppRelease("1.2.3", 10203, 27706509, "5da8", "/app/android.apk", mapOf("fa" to "", "en" to "Fixes"), null),
+            api.appRelease())
+        assertEquals("/api/app/android", request().url.encodedPath)
+        respond(404, """{"success": false, "error": "No Android app has been uploaded yet."}""")
+        assertNull(api.appRelease())
+        request()
+        respond(500, """{"success": false, "error": "boom"}""")
+        assertEquals(500, assertThrows<ApiException> { api.appRelease() }.status)
+    }
+
     // ---- pairing
 
     @Test fun version() {

@@ -70,6 +70,12 @@ Without `keystore.properties` the release build is unsigned (and can't be instal
 
 Published releases are built by GitHub Actions from a `v*` tag: see [docs/release.md](docs/release.md).
 
+Phones update from the user's own server: the admin uploads the APK (or fetches the latest GitHub
+release) on the server's admin page, and the app offers it in Settings → **Update**, with one
+notification per new version. The app installs only an APK with the server's size and SHA-256,
+the same package and version, and the same signing key as the installed app. Below the server's
+minimum version the app asks for the update before anything else.
+
 ## Pairing with a server
 
 No password ever reaches the app: it gets a device token.
