@@ -44,7 +44,6 @@
     <string name="theme_light">حالت روشن</string>
     <!-- file browser (terms from the website unless marked) -->
     <string name="search">جست‌وجو</string>
-    <string name="sort">مرتب‌سازی</string> <!-- app-only -->
     <string name="sort_newest">جدیدترین اول</string>
     <string name="sort_oldest">قدیمی‌ترین اول</string>
     <string name="sort_name_az">نام (الف تا ی)</string>
@@ -240,6 +239,9 @@
     <string name="update_channel">به‌روزرسانی برنامه</string>
     <string name="update_notify_title">نسخهٔ \u2068%1$s\u2069 سیمپل کلاد آماده است</string>
     <string name="update_notify_text">برای نصب بزنید.</string>
+    <string name="view_grid">شبکه‌ای</string> <!-- web -->
+    <string name="view_list">فهرستی</string> <!-- web -->
+    <string name="sort_and_view">مرتب‌سازی و نما</string>
     <!-- uploads (terms from the website unless marked) -->
     <string name="upload">بارگذاری</string>
     <string name="upload_files">بارگذاری فایل‌ها</string>

@@ -38,6 +38,15 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.unit.Dp
+import io.github.amirabbasjadidi.simplecloud.AppSettings
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -125,6 +134,7 @@ fun FolderScreen(
     val snackbar = remember { SnackbarHostState() }
     var searching by rememberSaveable { mutableStateOf(false) }
     var sortMenu by remember { mutableStateOf(false) }
+    val grid by AppSettings.gridView(LocalContext.current)
     var moreMenu by remember { mutableStateOf(false) }
     var dialog by remember { mutableStateOf<Dialog?>(null) }
 
@@ -204,13 +214,21 @@ fun FolderScreen(
                     stringResource(if (searching) R.string.close else R.string.search))
             }
             Box {
-                IconButton(onClick = { sortMenu = true }) { Icon(painterResource(R.drawable.ic_sort), stringResource(R.string.sort)) }
+                IconButton(onClick = { sortMenu = true }) { Icon(painterResource(R.drawable.ic_sort), stringResource(R.string.sort_and_view)) }
                 DropdownMenu(sortMenu, onDismissRequest = { sortMenu = false }) {
                     Sort.entries.forEach { option ->
                         DropdownMenuItem(
                             text = { Text(stringResource(option.label)) },
                             leadingIcon = { RadioButton(selected = option == model.sort, onClick = null) },
                             onClick = { sortMenu = false; model.sortBy(option) },
+                        )
+                    }
+                    HorizontalDivider()
+                    listOf(true to R.string.view_grid, false to R.string.view_list).forEach { (on, label) ->
+                        DropdownMenuItem(
+                            text = { Text(stringResource(label)) },
+                            leadingIcon = { RadioButton(selected = grid == on, onClick = null) },
+                            onClick = { sortMenu = false; AppSettings.setGridView(context, on) },
                         )
                     }
                 }
@@ -358,12 +376,19 @@ private fun Content(
                     }
                 }
             } else {
-                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Dimens.space4)) {
-                    state.error?.let { item { ErrorAlert(it, Modifier.padding(Dimens.space4)) } }
+                val grid by AppSettings.gridView(LocalContext.current)
+                // The web's .items: tiles of at least 150dp (two columns on a phone), or one row per item.
+                LazyVerticalGrid(
+                    if (grid) GridCells.Adaptive(150.dp) else GridCells.Fixed(1), Modifier.fillMaxSize(),
+                    contentPadding = if (grid) PaddingValues(Dimens.space4) else PaddingValues(bottom = Dimens.space4),
+                    horizontalArrangement = Arrangement.spacedBy(if (grid) Dimens.space3 else 0.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (grid) Dimens.space3 else 0.dp),
+                ) {
+                    state.error?.let { item(span = { GridItemSpan(maxLineSpan) }) { ErrorAlert(it, Modifier.padding(if (grid) 0.dp else Dimens.space4)) } }
                     items(listing.folders, key = { "d${it.id}" }) { folder ->
                         val t = Target(folder.id, folder.name, isFolder = true, parent = folder.parentId)
                         val key = "d${folder.id}"
-                        FolderRow(folder, onOpenFolder, selected = if (selecting) key in model.selected else null, onSelect = { model.toggle(key) }) {
+                        FolderRow(folder, grid, onOpenFolder, selected = if (selecting) key in model.selected else null, onSelect = { model.toggle(key) }) {
                             MenuItem(R.string.select, R.drawable.ic_check) { it(); model.toggle(key) }
                             MenuItem(R.string.download_zip, R.drawable.ic_archive) { it(); onZip(folder) }
                             MenuItem(R.string.share, R.drawable.ic_link) { it(); onLink(LinkTarget(false, folder.id, true, folder.name)) }
@@ -376,7 +401,7 @@ private fun Content(
                     items(listing.files, key = { "f${it.id}" }) { file ->
                         val t = Target(file.id, file.name, isFolder = false, parent = file.folderId)
                         val key = "f${file.id}"
-                        FileRow(file, onOpen = { onOpen(file) }, onSave = { onSave(file) },
+                        FileRow(file, grid, onOpen = { onOpen(file) }, onSave = { onSave(file) },
                             selected = if (selecting) key in model.selected else null, onSelect = { model.toggle(key) }) {
                             MenuItem(R.string.select, R.drawable.ic_check) { it(); model.toggle(key) }
                             MenuItem(R.string.share, R.drawable.ic_link) { it(); onLink(LinkTarget(false, file.id, false, file.name)) }
@@ -453,12 +478,14 @@ private fun RowMenu(name: String, entries: @Composable (close: () -> Unit) -> Un
 @Composable
 private fun FolderRow(
     folder: Folder,
+    grid: Boolean,
     onOpen: (Folder) -> Unit,
     selected: Boolean?,
     onSelect: () -> Unit,
     menu: @Composable (close: () -> Unit) -> Unit,
 ) {
-    ItemRow(
+    Item(
+        grid,
         icon = R.drawable.ic_folder,
         iconTint = SimpleCloudTheme.colors.accent, // the web's folder colour
         name = folder.name,
@@ -473,6 +500,7 @@ private fun FolderRow(
 @Composable
 private fun FileRow(
     file: FileItem,
+    grid: Boolean,
     onOpen: () -> Unit,
     onSave: () -> Unit,
     selected: Boolean?,
@@ -492,7 +520,8 @@ private fun FileRow(
         file.thumb == "missing" && file.previewKind == "audio" -> file.thumbUrl
         else -> null
     }
-    ItemRow(
+    Item(
+        grid,
         thumbnail = thumbnail,
         icon = Kind.of(file.mimeType).icon,
         iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -511,12 +540,91 @@ private fun FileRow(
     )
 }
 
+/** A tile in the grid view, else a list row: same content, same actions. */
+@Composable
+private fun Item(
+    grid: Boolean,
+    thumbnail: String? = null,
+    icon: Int,
+    iconTint: androidx.compose.ui.graphics.Color,
+    name: String,
+    details: String,
+    onClick: () -> Unit,
+    selected: Boolean?,
+    onSelect: () -> Unit,
+    trailing: @Composable () -> Unit = {},
+) = if (grid) ItemTile(thumbnail, icon, iconTint, name, details, onClick, selected, onSelect, trailing)
+    else ItemRow(thumbnail, icon, iconTint, name, details, onClick, selected, onSelect, trailing)
+
+/** Tap opens, long press selects; while selecting a tap toggles (a checkbox for TalkBack). */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun Modifier.itemAction(selected: Boolean?, onClick: () -> Unit, onSelect: () -> Unit): Modifier =
+    this then if (selected == null) {
+        // TalkBack: "double-tap to open", like the web's aria-label "Open <name>"; long press is offered as "Select".
+        Modifier.combinedClickable(onClickLabel = stringResource(R.string.open), onClick = onClick,
+            onLongClickLabel = stringResource(R.string.select), onLongClick = onSelect)
+    } else {
+        Modifier.toggleable(selected, role = Role.Checkbox) { onSelect() }
+    }
+
+/** The thumbnail drawn over the kind icon; if it fails to load nothing is drawn and the icon shows, like the web's onerror. */
+@Composable
+private fun Thumb(thumbnail: String?, icon: Int, iconTint: androidx.compose.ui.graphics.Color, iconSize: Dp, modifier: Modifier) {
+    Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(Dimens.radius)), contentAlignment = Alignment.Center) {
+        Icon(painterResource(icon), null, Modifier.size(iconSize), tint = iconTint)
+        if (thumbnail != null) {
+            val context = LocalContext.current
+            remember(thumbnail) { serverImage(context, thumbnail) }?.let {
+                AsyncImage(it, null, Modifier.matchParentSize().clip(RoundedCornerShape(Dimens.radius)), contentScale = ContentScale.Crop)
+            }
+        }
+    }
+}
+
+/** Details under the name: fgMuted on the dark selection tint is 4.49:1, just under AA, so selected items use fg. */
+@Composable
+private fun detailsColor(selected: Boolean?) =
+    if (selected == true) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+
+/**
+ * A grid tile like the web's `.item` card: a 120dp picture, the name on one line, the details, then the
+ * actions at the end (a checkbox instead while selecting); selected tiles get the web's `.is-selected`.
+ */
+@Composable
+private fun ItemTile(
+    thumbnail: String?,
+    icon: Int,
+    iconTint: androidx.compose.ui.graphics.Color,
+    name: String,
+    details: String,
+    onClick: () -> Unit,
+    selected: Boolean?,
+    onSelect: () -> Unit,
+    trailing: @Composable () -> Unit,
+) {
+    val shape = RoundedCornerShape(Dimens.radiusLg)
+    Column(
+        Modifier.fillMaxWidth().clip(shape)
+            .background(if (selected == true) SimpleCloudTheme.colors.primarySoft else MaterialTheme.colorScheme.surface)
+            .border(1.dp, if (selected == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant, shape)
+            .itemAction(selected, onClick, onSelect)
+            .padding(Dimens.space2),
+    ) {
+        Thumb(thumbnail, icon, iconTint, 40.dp, Modifier.fillMaxWidth().height(120.dp))
+        Text(name, Modifier.padding(top = Dimens.space2), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(details, style = MaterialTheme.typography.bodySmall, color = detailsColor(selected), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            if (selected == null) trailing() else Checkbox(selected, onCheckedChange = null, Modifier.size(Dimens.tap))
+        }
+    }
+}
+
 /**
  * A list row like the web's `.item`: 40dp icon tile, name (two lines at most), details, optional action.
  * Long press selects it. While selecting ([selected] not null) a tap toggles it and a checkbox replaces
  * the actions; selected rows get the web's `.is-selected` tint.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ItemRow(
     thumbnail: String? = null,
@@ -527,42 +635,21 @@ private fun ItemRow(
     onClick: () -> Unit,
     selected: Boolean?,
     onSelect: () -> Unit,
-    trailing: @Composable () -> Unit = {},
+    trailing: @Composable () -> Unit,
 ) {
-    val action = if (selected == null) {
-        // TalkBack: "double-tap to open", like the web's aria-label "Open <name>"; long press is offered as "Select".
-        Modifier.combinedClickable(onClickLabel = stringResource(R.string.open), onClick = onClick,
-            onLongClickLabel = stringResource(R.string.select), onLongClick = onSelect)
-    } else {
-        Modifier.background(if (selected) SimpleCloudTheme.colors.primarySoft else androidx.compose.ui.graphics.Color.Transparent)
-            .toggleable(selected, role = Role.Checkbox) { onSelect() }
-    }
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).then(action)
+        Modifier.fillMaxWidth().heightIn(min = 64.dp)
+            .background(if (selected == true) SimpleCloudTheme.colors.primarySoft else androidx.compose.ui.graphics.Color.Transparent)
+            .itemAction(selected, onClick, onSelect)
             .padding(start = Dimens.space4, end = Dimens.space2, top = Dimens.space2, bottom = Dimens.space2),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Dimens.space3),
     ) {
-        Box(
-            Modifier.size(40.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(Dimens.radius)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(painterResource(icon), null, Modifier.size(24.dp), tint = iconTint)
-            // Drawn over the icon; if it fails to load nothing is drawn and the icon shows, like the web's onerror.
-            if (thumbnail != null) {
-                val context = LocalContext.current
-                remember(thumbnail) { serverImage(context, thumbnail) }?.let {
-                    AsyncImage(it, null, Modifier.matchParentSize().clip(RoundedCornerShape(Dimens.radius)), contentScale = ContentScale.Crop)
-                }
-            }
-        }
+        Thumb(thumbnail, icon, iconTint, 24.dp, Modifier.size(40.dp))
         Column(Modifier.weight(1f)) {
             Text(name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             // Size and date matter: two lines so large text still shows them.
-            // fgMuted on the dark selection tint is 4.49:1, just under AA: selected rows use fg.
-            Text(details, style = MaterialTheme.typography.bodySmall,
-                color = if (selected == true) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(details, style = MaterialTheme.typography.bodySmall, color = detailsColor(selected), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         if (selected == null) trailing() else Checkbox(selected, onCheckedChange = null, Modifier.size(Dimens.tap))
     }

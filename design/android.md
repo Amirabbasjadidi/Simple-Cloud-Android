@@ -263,3 +263,13 @@ the terms («نسخه»، «یادداشت‌های انتشار»، «اجاز�
   لازم است», why, size, notes, «دانلود و نصب»), 480 dp wide at most like the pairing screen.
 - One notification per new version (channel «به‌روزرسانی برنامه», default importance), never
   repeated; tapping it opens Settings.
+
+### Grid view (the web's «شبکه‌ای / فهرستی»)
+Grid by default, like the web; the choice is remembered and applies to every folder. The web's
+segmented toggle sits next to its sort select; on a 360 dp top bar there is no room for two more
+icons, so the view is the second group of the sort menu (its button reads «مرتب‌سازی و نما»).
+Tiles follow `.item`: at least 150 dp wide (two columns on a phone, more in landscape), `surface`
+card with a `border` outline and `radiusLg`, a 120 dp picture on `surface-2`, the name on one line
+(semibold), details in muted text (two lines, so size and date survive large text), then the
+download and ⋮ buttons at the end. Selected tiles use `primary-soft` with a `primary` border; while
+selecting, a checkbox replaces the buttons, as in the list.

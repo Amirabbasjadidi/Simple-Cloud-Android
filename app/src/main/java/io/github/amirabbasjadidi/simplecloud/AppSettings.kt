@@ -3,6 +3,8 @@ package io.github.amirabbasjadidi.simplecloud
 import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
 import androidx.core.content.edit
 import java.util.Locale
 
@@ -21,6 +23,17 @@ object AppSettings {
     private fun prefs(context: Context) = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
     fun language(context: Context): String = prefs(context).getString("language", PERSIAN) ?: PERSIAN
+
+    private var grid: MutableState<Boolean>? = null
+
+    /** The file list's view, like the web's «شبکه‌ای / فهرستی» (grid by default, as on the web); shared by every folder. */
+    fun gridView(context: Context): MutableState<Boolean> =
+        grid ?: mutableStateOf(prefs(context).getBoolean("grid", true)).also { grid = it }
+
+    fun setGridView(context: Context, on: Boolean) {
+        gridView(context).value = on
+        prefs(context).edit { putBoolean("grid", on) }
+    }
 
     fun theme(context: Context): Theme =
         runCatching { Theme.valueOf(prefs(context).getString("theme", null)!!) }.getOrDefault(Theme.SYSTEM)
