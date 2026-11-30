@@ -43,7 +43,6 @@
     <string name="theme_light">Light mode</string>
     <!-- file browser -->
     <string name="search">Search</string>
-    <string name="sort">Sort</string>
     <string name="sort_newest">Newest first</string>
     <string name="sort_oldest">Oldest first</string>
     <string name="sort_name_az">Name A–Z</string>
@@ -239,6 +238,9 @@
     <string name="update_channel">App updates</string>
     <string name="update_notify_title">Simple Cloud %1$s is available</string>
     <string name="update_notify_text">Tap to install.</string>
+    <string name="view_grid">Grid</string>
+    <string name="view_list">List</string>
+    <string name="sort_and_view">Sort and view</string>
     <!-- uploads -->
     <string name="upload">Upload</string>
     <string name="upload_files">Upload files</string>
