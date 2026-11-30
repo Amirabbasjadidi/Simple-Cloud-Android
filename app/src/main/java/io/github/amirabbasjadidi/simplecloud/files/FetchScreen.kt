@@ -92,6 +92,9 @@ class FetchModel(app: Application) : AndroidViewModel(app) {
                     // Job errors are the server's English messages: shown in the UI language, like the web's T(j.error).
                     val server = Account.session.value?.server?.toHttpUrl()
                     val lang = AppSettings.language(getApplication())
+                    // A job that just finished added a file: the open folders reload, like after an upload.
+                    val wasActive = jobs.orEmpty().filter { it.active }.map { it.id }
+                    if (list.any { it.id in wasActive && !it.active }) FolderModel.changed.tryEmit(Unit)
                     jobs = if (server == null) list
                     else list.map { j -> j.error?.let { j.copy(error = ServerText.translate(server, it, lang)) } ?: j }
                 }
