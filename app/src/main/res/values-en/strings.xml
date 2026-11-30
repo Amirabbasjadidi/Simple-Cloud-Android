@@ -66,7 +66,6 @@
     <string name="preview_failed">Preview failed</string>
     <string name="back">Back</string>
     <string name="downloading">Downloading…</string>
-    <string name="saved">Saved.</string>
     <string name="download_failed">The download failed.</string>
     <string name="no_app_for_file">No app on this phone can open this file.</string>
     <!-- folders, rename, move -->
@@ -241,6 +240,13 @@
     <string name="view_grid">Grid</string>
     <string name="view_list">List</string>
     <string name="sort_and_view">Sort and view</string>
+    <!-- background "save" downloads -->
+    <string name="downloads_channel">Downloads</string>
+    <string name="download_queued">The download continues in Transfers.</string>
+    <string name="download_to_phone">Download to the phone</string>
+    <string name="state_downloading">Downloading · %1$s</string>
+    <string name="saved_to_phone">Downloaded</string>
+    <string name="save_target_gone">The file it was saving to is gone from the phone. Save it again.</string>
     <!-- uploads -->
     <string name="upload">Upload</string>
     <string name="upload_files">Upload files</string>

@@ -40,6 +40,9 @@ data class UploadEntity(
     val mediaKey: String? = null,
     val backup: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
+    /** A "save" download instead (DownloadWorker): [source] is the server path, [uri] the target document. */
+    val download: Boolean = false,
+    val source: String? = null,
 ) {
     val progress get() = UploadProgress(uploadId, chunkSize, received)
 
@@ -61,10 +64,12 @@ interface UploadDao {
     @Query("SELECT * FROM uploads WHERE id = :id") fun getNow(id: Long): UploadEntity?
 
     /** Oldest unfinished first; "running" ones were interrupted (app killed) and continue. Backup has its own queue. */
-    @Query("SELECT * FROM uploads WHERE state IN ('queued', 'network', 'running') AND backup = :backup ORDER BY id LIMIT 1")
+    @Query("SELECT * FROM uploads WHERE state IN ('queued', 'network', 'running') AND backup = :backup AND download = 0 ORDER BY id LIMIT 1")
     suspend fun nextQueued(backup: Boolean): UploadEntity?
-    @Query("SELECT COUNT(*) FROM uploads WHERE state IN ('queued', 'network', 'running') AND backup = :backup")
+    @Query("SELECT COUNT(*) FROM uploads WHERE state IN ('queued', 'network', 'running') AND backup = :backup AND download = 0")
     suspend fun countQueued(backup: Boolean): Int
+    @Query("SELECT * FROM uploads WHERE state IN ('queued', 'network', 'running') AND download = 1 ORDER BY id LIMIT 1")
+    suspend fun nextDownload(): UploadEntity?
 
     /** Media already in the queue (any state, failed included: a failure waits for "try again", not a rescan). */
     @Query("SELECT mediaKey FROM uploads WHERE mediaKey IS NOT NULL") suspend fun queuedMediaKeys(): List<String>
@@ -73,7 +78,7 @@ interface UploadDao {
     @Query("DELETE FROM uploads WHERE state = 'done'") suspend fun clearDone()
 }
 
-@Database(entities = [UploadEntity::class, BackupSource::class, BackedUp::class], version = 2, exportSchema = false)
+@Database(entities = [UploadEntity::class, BackupSource::class, BackedUp::class], version = 3, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun uploads(): UploadDao
     abstract fun backup(): io.github.amirabbasjadidi.simplecloud.backup.BackupDao
@@ -91,10 +96,18 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** 3: "save" downloads in the same queue and list. */
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE uploads ADD COLUMN download INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE uploads ADD COLUMN source TEXT")
+            }
+        }
+
         @Volatile private var instance: AppDatabase? = null
         fun get(context: Context): AppDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "simplecloud.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
                 .also { instance = it }
         }

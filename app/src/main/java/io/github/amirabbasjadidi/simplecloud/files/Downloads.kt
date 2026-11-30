@@ -32,20 +32,6 @@ object Downloads {
         target
     }
 
-    /**
-     * "Save": [path] (a `download_url` or a ZIP path) into a file the user picked (ACTION_CREATE_DOCUMENT);
-     * a cancelled or failed save leaves nothing behind. [size] 0 = unknown (no progress).
-     */
-    suspend fun toUri(context: Context, path: String, size: Long, uri: Uri, onProgress: (Float) -> Unit) = withContext(Dispatchers.IO) {
-        try {
-            val out = context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("can't write $uri")
-            out.use { copy(context, path, size, it, onProgress) }
-        } catch (e: Throwable) {
-            runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri) }
-            throw e
-        }
-    }
-
     internal suspend fun copy(context: Context, path: String, size: Long, out: OutputStream, onProgress: (Float) -> Unit) {
         Account.call(context) { it.download(path) }.use { response ->
             val input = response.body.byteStream()

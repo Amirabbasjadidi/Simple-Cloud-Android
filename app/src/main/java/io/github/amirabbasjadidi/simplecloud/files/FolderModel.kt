@@ -1,5 +1,6 @@
 package io.github.amirabbasjadidi.simplecloud.files
 
+import io.github.amirabbasjadidi.simplecloud.upload.DownloadWorker
 import android.app.Application
 import android.net.Uri
 import androidx.compose.runtime.getValue
@@ -194,21 +195,20 @@ class FolderModel(app: Application, private val folderId: Long?) : AndroidViewMo
         event = Event.Open(file, local)
     }
 
-    /** Download into a file the user picked. */
-    fun save(file: FileItem, uri: Uri) = runTransfer(file.name) { progress ->
-        Downloads.toUri(getApplication(), file.downloadUrl, file.size, uri, progress)
-        event = Event.Message(getApplication<Application>().getString(R.string.saved))
-    }
+    /** Download into a file the user picked, in the background (Transfers). */
+    fun save(file: FileItem, uri: Uri) = queueSave(file.downloadUrl, file.name, file.size, uri)
 
     /** Several files and folders as one ZIP the server builds (`/files/zip`), into a file the user picked. */
-    fun saveZip(files: List<Long>, folders: List<Long>, name: String, uri: Uri) = runTransfer(name, known = false) { progress ->
-        Downloads.toUri(getApplication(), ApiClient.zipPath(files, folders), 0, uri, progress)
-        event = Event.Message(getApplication<Application>().getString(R.string.saved))
+    fun saveZip(files: List<Long>, folders: List<Long>, name: String, uri: Uri) = queueSave(ApiClient.zipPath(files, folders), name, 0, uri)
+
+    private fun queueSave(path: String, name: String, size: Long, uri: Uri) = viewModelScope.launch {
+        DownloadWorker.add(getApplication(), path, name, size, uri)
+        event = Event.Message(getApplication<Application>().getString(R.string.download_queued))
     }
 
     fun cancelTransfer() = transfers.cancel()
 
-    private fun runTransfer(name: String, known: Boolean = true, work: suspend ((Float) -> Unit) -> Unit) = transfers.run(name, known, work)
+    private fun runTransfer(name: String, work: suspend ((Float) -> Unit) -> Unit) = transfers.run(name, work = work)
 
     private suspend fun errorText(e: Exception, fallback: Int = R.string.load_failed) = errorText(getApplication(), e, fallback)
 }
