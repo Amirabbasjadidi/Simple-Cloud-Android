@@ -25,6 +25,8 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import kotlin.math.roundToInt
+import coil3.SingletonImageLoader
+import coil3.request.CachePolicy
 
 /**
  * Thumbnails for images (a ~320 px copy), PDFs (page 1) and videos (a frame near the start), drawn on the phone once and stored
@@ -47,8 +49,7 @@ object Thumbs {
         val local = try {
             when (kind) {
                 "pdf" -> Downloads.toCache(context, file) {} // the same copy "open" reuses
-                // shortcut: downloads the image once more (the tile's copy is in Coil's cache); fine as it happens once per image.
-                "image" -> File.createTempFile("thumb", null, context.cacheDir).also { tmp ->
+                "image" -> cachedImage(context, file) ?: File.createTempFile("thumb", null, context.cacheDir).also { tmp ->
                     try {
                         tmp.outputStream().use { Downloads.copy(context, file.previewUrl, file.size, it) {} }
                     } catch (e: Exception) {
@@ -100,14 +101,37 @@ object Thumbs {
         out.eraseColor(Color.WHITE)
         Canvas(out).drawBitmap(decoded, null, Rect(0, 0, out.width, out.height), Paint(Paint.FILTER_BITMAP_FLAG))
         decoded.recycle()
-        val degrees = when (ExifInterface(local.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, 0)) {
-            ExifInterface.ORIENTATION_ROTATE_90 -> 90f
-            ExifInterface.ORIENTATION_ROTATE_180 -> 180f
-            ExifInterface.ORIENTATION_ROTATE_270 -> 270f
-            else -> return out // shortcut: mirrored EXIF orientations (rare outside selfies) stay unmirrored
-        }
-        return Bitmap.createBitmap(out, 0, 0, out.width, out.height, Matrix().apply { postRotate(degrees) }, true)
+        val upright = orientation(ExifInterface(local.path).getAttributeInt(ExifInterface.TAG_ORIENTATION, 0)) ?: return out
+        return Bitmap.createBitmap(out, 0, 0, out.width, out.height, upright, true)
             .also { if (it !== out) out.recycle() }
+    }
+
+    /** What turns an image with EXIF [orientation] upright, as a browser shows it; null when it already is. */
+    internal fun orientation(orientation: Int): Matrix? = when (orientation) {
+        ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> Matrix().apply { postScale(-1f, 1f) }
+        ExifInterface.ORIENTATION_ROTATE_180 -> Matrix().apply { postRotate(180f) }
+        ExifInterface.ORIENTATION_FLIP_VERTICAL -> Matrix().apply { postScale(1f, -1f) }
+        ExifInterface.ORIENTATION_TRANSPOSE -> Matrix().apply { postRotate(90f); postScale(-1f, 1f) }
+        ExifInterface.ORIENTATION_ROTATE_90 -> Matrix().apply { postRotate(90f) }
+        ExifInterface.ORIENTATION_TRANSVERSE -> Matrix().apply { postRotate(-90f); postScale(-1f, 1f) }
+        ExifInterface.ORIENTATION_ROTATE_270 -> Matrix().apply { postRotate(-90f) }
+        else -> null
+    }
+
+    /**
+     * The picture as the list's tile loads it, through Coil's disk cache, so it is downloaded once for both
+     * (the tile usually got it first). A temporary copy; null when Coil couldn't get it (then it is downloaded here).
+     */
+    private suspend fun cachedImage(context: Context, file: FileItem): File? {
+        val request = serverImage(context, file.previewUrl) ?: return null
+        val loader = SingletonImageLoader.get(context)
+        val key = request.data.toString()
+        if (loader.diskCache?.openSnapshot(key)?.also { it.close() } == null) {
+            loader.execute(request.newBuilder().memoryCachePolicy(CachePolicy.DISABLED).size(WIDTH).build())
+        }
+        return loader.diskCache?.openSnapshot(key)?.use { snap ->
+            File.createTempFile("thumb", null, context.cacheDir).also { tmp -> snap.data.toFile().copyTo(tmp, overwrite = true) }
+        }
     }
 
     private fun pdfPage(local: File): Bitmap {
