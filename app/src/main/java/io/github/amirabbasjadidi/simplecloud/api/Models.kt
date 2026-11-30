@@ -89,6 +89,47 @@ internal data class ItemsDeleted(val deletedFiles: Int)
 @Serializable
 internal data class ThumbStored(val thumb: String)
 
+/** A share link for a file or a folder (docs/api.md §6); times are Unix seconds, null = never. */
+@Serializable
+data class Share(
+    val id: Long,
+    val kind: String, // file | folder
+    val fileName: String = "",
+    val url: String,
+    val expiresAt: Double? = null,
+    val hasPassword: Boolean = false,
+    val maxDownloads: Int? = null,
+    val downloadCount: Int = 0,
+    val loginRequired: Boolean = false,
+    val expired: Boolean = false,
+)
+
+/** An upload link: others upload into [folder] (its path, "" = My files). */
+@Serializable
+data class UploadLink(
+    val id: Long,
+    val url: String,
+    val folder: String = "",
+    val expiresAt: Double? = null,
+    val hasPassword: Boolean = false,
+    val loginRequired: Boolean = false,
+    val maxFiles: Int? = null,
+    val fileCount: Int = 0,
+    val expired: Boolean = false,
+)
+
+@Serializable
+internal data class ShareCreated(val share: Share)
+
+@Serializable
+internal data class ShareList(val shares: List<Share>)
+
+@Serializable
+internal data class LinkCreated(val link: UploadLink)
+
+@Serializable
+internal data class LinkList(val links: List<UploadLink>)
+
 /** POST /api/uploads. A 0-byte file is complete at once: `file` is set. */
 @Serializable
 data class UploadStart(val uploadId: String, val chunkSize: Long, val received: Long, val file: FileItem? = null)

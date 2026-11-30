@@ -264,6 +264,24 @@ class ApiClientTest {
         assertEquals("image/jpeg", req.headers["Content-Type"])
     }
 
+    @Test fun shareLinks() {
+        respond(200, """{"share": {"id": 5, "kind": "folder", "file_id": null, "folder_id": 3, "file_name": "Photos",
+            "url": "http://cloud.lan/s/abc", "created_at": 1764400000.0, "expires_at": null, "has_password": true,
+            "max_downloads": 3, "download_count": 0, "login_required": false, "expired": false}}""") // docs/api.md §6
+        val share = api.createShare(3, folder = true, expiresHours = null, password = "pw", maxDownloads = 3, loginRequired = false)
+        assertEquals("http://cloud.lan/s/abc", share.url)
+        assertTrue(share.hasPassword)
+        val req = request()
+        assertEquals("/api/folders/3/shares", req.url.encodedPath)
+        assertEquals("""{"expires_hours":null,"password":"pw","max_downloads":3,"login_required":false}""", req.body!!.utf8())
+        respond(200, """{"links": []}""")
+        api.uploadLinks(null)
+        assertEquals("root", request().url.queryParameter("folder_id"))
+        respond(200, """{"links": []}""")
+        api.uploadLinks(all = true)
+        assertNull(request().url.queryParameter("folder_id"))
+    }
+
     @Test fun ignoresUnknownFields() {
         respond(200, """{"folders": [{"id": 1, "name": "A", "parent_id": null, "created_at": "x", "color": "red"}], "extra": 1}""")
         assertEquals(listOf(Folder(1, "A", null, "x")), api.folders())
