@@ -1,6 +1,8 @@
 package io.github.amirabbasjadidi.simplecloud
 
 import android.app.Activity
+import android.app.Application
+import android.content.res.Resources
 import android.content.Context
 import android.content.res.Configuration
 import androidx.compose.runtime.MutableState
@@ -38,16 +40,27 @@ object AppSettings {
     fun theme(context: Context): Theme =
         runCatching { Theme.valueOf(prefs(context).getString("theme", null)!!) }.getOrDefault(Theme.SYSTEM)
 
-    // shortcut: the Application context keeps the old language/theme until the process restarts; fine
-    // while only activities show text. Revisit when notifications (uploads) need it.
     fun setLanguage(activity: Activity, language: String) {
         prefs(activity).edit { putString("language", language) }
+        refresh(activity.application)
         activity.recreate()
     }
 
     fun setTheme(activity: Activity, theme: Theme) {
         prefs(activity).edit { putString("theme", theme.name) }
+        refresh(activity.application)
         activity.recreate()
+    }
+
+    /**
+     * Resources for the Application context after a change (SimpleCloudApp returns them): it was wrapped once,
+     * at process start, and texts built from it (messages in view models, error texts) must follow too.
+     */
+    @Volatile var appResources: Resources? = null
+        private set
+
+    private fun refresh(app: Application) {
+        appResources = wrap(app).resources
     }
 
     fun wrap(base: Context): Context {
