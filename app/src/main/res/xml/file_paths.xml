@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only downloaded files being opened in another app are shared (cache/open/<id>/<name>). -->
+<!-- Only downloaded files being opened in another app (cache/open/<id>/<name>) and a verified update
+     APK handed to the installer (cache/update/) are shared. -->
 <paths>
     <cache-path name="open" path="open/" />
+    <cache-path name="update" path="update/" />
 </paths>

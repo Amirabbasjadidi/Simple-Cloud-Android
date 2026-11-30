@@ -56,6 +56,13 @@ class ApiClient(
             put("code", code); put("name", deviceName); put("platform", "android"); put("app_version", appVersion)
         })
 
+    /** The app on the server (no auth needed; sent with the token when there is one); null when none was uploaded. */
+    fun appRelease(): AppRelease? = try {
+        get("api/app/android")
+    } catch (e: ApiException) {
+        if (e.status == 404) null else throw e
+    }
+
     /** The server's translation catalog, English message → [lang] ("fa"); "en" gives an empty map. */
     fun translations(lang: String): Map<String, String> = get("api/i18n/$lang")
 

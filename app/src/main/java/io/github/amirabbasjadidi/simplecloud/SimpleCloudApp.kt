@@ -10,5 +10,6 @@ class SimpleCloudApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Account.load(this)
+        io.github.amirabbasjadidi.simplecloud.update.Updater.load(this)
     }
 }

@@ -247,3 +247,19 @@ Centered 56dp icon (the web's `.icon-xl`) in fgMuted above a fgMuted message in 
 ### Motion
 Only stock Material transitions for now. They follow the system animation scale, so "Remove
 animations" in accessibility settings turns them off.
+
+### In-app update (app-only; terms from the server's app page)
+The website has no update UI: the server's admin card and its public `/app` page are the source of
+the terms («نسخه»، «یادداشت‌های انتشار»، «اجازه از این منبع»، «هنوز برنامهٔ اندرویدی بارگذاری نشده است.»).
+- Settings → «به‌روزرسانی» (while paired), between automatic backup and appearance: «نسخهٔ نصب‌شده»
+  as a value row; then either «نسخهٔ x آماده است · size», the release notes (UI language, else the
+  other one, each in its own direction) and a full-width primary «دانلود و نصب»; or the status
+  («در حال بررسی…»، «برنامه به‌روز است.» or the server's "nothing uploaded" text, announced politely)
+  with «بررسی دوباره». A failure is shown under the button in `danger`, saying what to do.
+- The download uses the same progress dialog as other downloads (cancel keeps the part for a resume).
+- Android's "install unknown apps" permission is explained in a dialog first («اجازهٔ نصب»,
+  «تنظیمات» opens that page); on return the update carries on by itself.
+- Below the server's minimum version: a full screen instead of the app (cloud icon, «به‌روزرسانی
+  لازم است», why, size, notes, «دانلود و نصب»), 480 dp wide at most like the pairing screen.
+- One notification per new version (channel «به‌روزرسانی برنامه», default importance), never
+  repeated; tapping it opens Settings.
