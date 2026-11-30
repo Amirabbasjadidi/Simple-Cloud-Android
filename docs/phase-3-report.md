@@ -13,17 +13,17 @@ For the project owner and for the server repo's agent. Sections marked **Server*
 | #13 | Manual upload: choose the folder | ✔ | ✔ |
 | #14 | Thumbnails (images, server thumbs, PDF/video drawn on the phone) | ✔ | ✔ |
 | #15 | Preview: video/audio (Media3 1.11.1), PDF, text | ✔ | ✔ (video frame, not playback) |
-| #16 | Share links and upload links | ✔ | pending (phone locked) |
-| #17 | Fetch from URL | ✔ | pending |
-| #18 | Storage usage in Settings | ✔ | pending |
+| #16 | Share links and upload links | ✔ | ✔ |
+| #17 | Fetch from URL | ✔ | ✔ (found and fixed: the folder didn't refresh when a job finished) |
+| #18 | Storage usage in Settings | ✔ | ✔ |
 
 #12–#18 are stacked: each is built on the one before and shows its predecessors' commits until
 they are merged. Merge them in order; every PR targets `main`.
 
 Every test on the real server used only `TEST_android_*` folders and files, and all were removed
 afterwards (files, trash entries, Transfers rows, app-cache copies, Coil's image cache). Nothing
-else on the account was touched. One open item: when the phone locked during #16's test, a
-`TEST_android_L` folder may or may not have been created; check for it and delete it if present.
+else on the account was touched. The `TEST_android_L` folder that might have been created while
+the phone was locked was not there.
 
 ## Decisions worth knowing
 - Several web dialogs became screens on the phone (share, upload link, fetch): the form plus the
