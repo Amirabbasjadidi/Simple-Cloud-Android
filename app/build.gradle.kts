@@ -22,8 +22,9 @@ android {
         applicationId = "io.github.amirabbasjadidi.simplecloud"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        // The release workflow passes both from the git tag (v1.4.2 → 1.4.2 / 10402); local builds use these.
+        versionCode = providers.gradleProperty("versionCode").orNull?.toInt() ?: 1
+        versionName = providers.gradleProperty("versionName").orNull ?: "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
