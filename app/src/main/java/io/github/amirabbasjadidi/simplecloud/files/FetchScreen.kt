@@ -1,5 +1,6 @@
 package io.github.amirabbasjadidi.simplecloud.files
 
+import io.github.amirabbasjadidi.simplecloud.upload.DownloadWorker
 import android.app.Application
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -76,8 +77,6 @@ class FetchModel(app: Application) : AndroidViewModel(app) {
         private set
     /** A one-off snackbar text; the screen clears it once shown. */
     var message by mutableStateOf<String?>(null)
-    private val transfers = Transfers(app, viewModelScope) { message = it }
-    val transfer get() = transfers.transfer
     private var poll: Job? = null
 
     init { refresh() }
@@ -118,12 +117,12 @@ class FetchModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { act { it.deleteFetch(job.id) }?.let { message = it }; refresh() }
     }
 
-    fun save(job: FetchJob, uri: android.net.Uri) = transfers.run(job.name.orEmpty(), known = job.totalBytes != null) { progress ->
-        Downloads.toUri(getApplication(), "/files/${job.fileId}/download", job.totalBytes ?: 0, uri, progress)
-        message = getApplication<Application>().getString(R.string.saved)
+    /** In the background (Transfers), like saving from the list. */
+    fun save(job: FetchJob, uri: android.net.Uri) = viewModelScope.launch {
+        DownloadWorker.add(getApplication(), "/files/${job.fileId}/download", job.name.orEmpty(), job.totalBytes ?: 0, uri)
+        message = getApplication<Application>().getString(R.string.download_queued)
     }
 
-    fun cancelTransfer() = transfers.cancel()
 }
 
 /**
@@ -213,7 +212,6 @@ fun FetchScreen(folderId: Long?, folderPath: String?, onBack: () -> Unit) {
     if (picking) FolderPickerDialog(
         title = stringResource(R.string.save_to), confirm = stringResource(R.string.ok), initial = target, onDismiss = { picking = false },
     ) { d -> target = d.id; targetPath = d.id?.let { d.path }; null }
-    model.transfer?.let { TransferDialog(it, model::cancelTransfer) }
 }
 
 /** The web's `.queue-item`: URL (left-to-right), Download when done, Cancel / Remove, progress, status line. */

@@ -45,7 +45,7 @@ import io.github.amirabbasjadidi.simplecloud.ui.theme.SimpleCloudTheme
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 
-/** The upload queue: each file with its destination, progress and state; cancel, retry, remove. */
+/** The transfer queue: each upload or save with its destination, progress and state; cancel, retry, remove. */
 @Composable
 fun TransfersScreen(bottomBar: @Composable () -> Unit) {
     val context = LocalContext.current
@@ -88,9 +88,13 @@ private fun TransferRow(row: UploadEntity, onCancel: () -> Unit, onRetry: () -> 
     val units = listOf(R.string.unit_b, R.string.unit_kb, R.string.unit_mb, R.string.unit_gb, R.string.unit_tb).map { stringResource(it) }
     val active = row.state in setOf(UploadEntity.QUEUED, UploadEntity.WAITING_NETWORK, UploadEntity.RUNNING)
     val status = when (row.state) {
-        UploadEntity.RUNNING -> stringResource(R.string.state_uploading, NumberFormat.getPercentInstance(locale).format(fraction))
+        UploadEntity.RUNNING -> when {
+            !row.download -> stringResource(R.string.state_uploading, NumberFormat.getPercentInstance(locale).format(fraction))
+            row.size > 0 -> stringResource(R.string.state_downloading, NumberFormat.getPercentInstance(locale).format(fraction))
+            else -> stringResource(R.string.downloading) // a ZIP: no size
+        }
         UploadEntity.WAITING_NETWORK -> stringResource(R.string.state_retrying)
-        UploadEntity.DONE -> stringResource(R.string.state_uploaded)
+        UploadEntity.DONE -> stringResource(if (row.download) R.string.saved_to_phone else R.string.state_uploaded)
         UploadEntity.FAILED -> row.error.orEmpty()
         else -> stringResource(R.string.state_waiting)
     }
@@ -115,14 +119,16 @@ private fun TransferRow(row: UploadEntity, onCancel: () -> Unit, onRetry: () -> 
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Dimens.space1)) {
             Text(row.name, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(
-                stringResource(R.string.uploading_to, row.folderName ?: stringResource(R.string.my_files)) +
-                    " · " + formatBytes(row.size, units, locale),
+                (if (row.download) stringResource(R.string.download_to_phone)
+                else stringResource(R.string.uploading_to, row.folderName ?: stringResource(R.string.my_files))) +
+                    (if (row.size > 0) " · " + formatBytes(row.size, units, locale) else ""),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
             // A bar only once bytes moved; a waiting file just says so.
             if (active && (row.state == UploadEntity.RUNNING || row.received > 0)) {
-                LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.space1))
+                if (row.size > 0) LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth().padding(vertical = Dimens.space1))
+                else LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = Dimens.space1))
             }
             Text(status, style = MaterialTheme.typography.bodySmall, color = statusColor, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }

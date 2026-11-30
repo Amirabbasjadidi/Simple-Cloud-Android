@@ -1,5 +1,6 @@
 package io.github.amirabbasjadidi.simplecloud.files
 
+import io.github.amirabbasjadidi.simplecloud.upload.DownloadWorker
 import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
@@ -201,9 +202,10 @@ class PreviewModel(app: Application, val file: FileItem) : AndroidViewModel(app)
         event = FolderModel.Event.Open(file, Downloads.toCache(getApplication(), file, progress))
     }
 
-    fun save(uri: Uri) = runTransfer { progress ->
-        Downloads.toUri(getApplication(), file.downloadUrl, file.size, uri, progress)
-        event = FolderModel.Event.Message(getApplication<Application>().getString(R.string.saved))
+    /** In the background (Transfers), like saving from the list. */
+    fun save(uri: Uri) = viewModelScope.launch {
+        DownloadWorker.add(getApplication(), file.downloadUrl, file.name, file.size, uri)
+        event = FolderModel.Event.Message(getApplication<Application>().getString(R.string.download_queued))
     }
 
     fun cancelTransfer() = transfers.cancel()

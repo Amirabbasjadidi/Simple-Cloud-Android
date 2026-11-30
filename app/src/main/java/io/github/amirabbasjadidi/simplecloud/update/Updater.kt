@@ -49,7 +49,7 @@ object Updater {
     /** Extra on the notification's intent: open the Settings tab. */
     const val OPEN_SETTINGS = "open_settings"
     private const val CHANNEL = "update"
-    private const val NOTIFICATION_ID = 2
+    private const val NOTIFICATION_ID = 3 // 1, 2: uploads and backup; 4: downloads
 
     private val _release = MutableStateFlow<AppRelease?>(null)
 

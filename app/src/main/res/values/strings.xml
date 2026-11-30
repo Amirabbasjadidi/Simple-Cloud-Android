@@ -67,7 +67,6 @@
     <string name="preview_failed">پیش‌نمایش ناموفق بود</string>
     <string name="back">بازگشت</string> <!-- app-only -->
     <string name="downloading">در حال دانلود…</string> <!-- app-only -->
-    <string name="saved">ذخیره شد.</string> <!-- app-only -->
     <string name="download_failed">دانلود ممکن نشد.</string> <!-- app-only -->
     <string name="no_app_for_file">برنامه‌ای برای باز کردن این فایل روی گوشی نیست.</string> <!-- app-only -->
     <!-- folders, rename, move (website terms) -->
@@ -242,6 +241,13 @@
     <string name="view_grid">شبکه‌ای</string> <!-- web -->
     <string name="view_list">فهرستی</string> <!-- web -->
     <string name="sort_and_view">مرتب‌سازی و نما</string>
+    <!-- background "save" downloads -->
+    <string name="downloads_channel">دانلودها</string>
+    <string name="download_queued">دانلود در «انتقال‌ها» ادامه دارد.</string>
+    <string name="download_to_phone">دانلود در گوشی</string>
+    <string name="state_downloading">در حال دانلود · %1$s</string>
+    <string name="saved_to_phone">دانلود شد</string>
+    <string name="save_target_gone">فایل مقصد روی گوشی دیگر در دسترس نیست. دوباره ذخیره کنید.</string>
     <!-- uploads (terms from the website unless marked) -->
     <string name="upload">بارگذاری</string>
     <string name="upload_files">بارگذاری فایل‌ها</string>

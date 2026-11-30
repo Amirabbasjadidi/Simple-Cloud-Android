@@ -10,7 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** Adding to, and managing, the upload queue (the `uploads` table + UploadWorker). */
+/** Adding to, and managing, the transfer queue (the `uploads` table: UploadWorker, and DownloadWorker for saves). */
 object UploadQueue {
     /**
      * Queue files picked with the system picker (ACTION_OPEN_DOCUMENT): the read permission is made
@@ -53,13 +53,14 @@ object UploadQueue {
     /** Cancel a queued or running upload: the row goes now; the server's partial upload is dropped too. */
     suspend fun cancel(context: Context, row: UploadEntity) = withContext(Dispatchers.IO) {
         AppDatabase.get(context).uploads().delete(row.id) // the worker notices between chunks
+        if (row.download) DownloadWorker.deletePartial(context, row.uri.toUri())
         row.uploadId?.let { id -> runCatching { Account.call(context) { it.cancelUpload(id) } } }
         if (row.ownCopy) row.uri.toUri().path?.let { File(it).delete() }
     }
 
     suspend fun retry(context: Context, row: UploadEntity) {
         AppDatabase.get(context).uploads().update(row.copy(state = UploadEntity.QUEUED, error = null))
-        UploadWorker.start(context, backup = row.backup)
+        if (row.download) DownloadWorker.start(context) else UploadWorker.start(context, backup = row.backup)
     }
 
     /** Remove a finished or failed row from the list (nothing on the server changes). */

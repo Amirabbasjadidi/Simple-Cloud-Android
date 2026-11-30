@@ -273,3 +273,12 @@ card with a `border` outline and `radiusLg`, a 120 dp picture on `surface-2`, th
 (semibold), details in muted text (two lines, so size and date survive large text), then the
 download and ⋮ buttons at the end. Selected tiles use `primary-soft` with a `primary` border; while
 selecting, a checkbox replaces the buttons, as in the list.
+
+### Saving in the background (app-only)
+«دانلود» saves (a file, a ZIP, from the preview or the fetch screen) no longer wait in a dialog: the
+system «Save» picker, then a snackbar «دانلود در «انتقال‌ها» ادامه دارد.», and the row lives in
+Transfers next to uploads: «دانلود در گوشی · size», a progress bar (indeterminate for a ZIP, which has
+no size), «در حال دانلود · n٪», «مشکل در اتصال، تلاش دوباره…» while the network is away, then
+«دانلود شد» in `success`. Cancel removes the half-written file. A low-importance «دانلودها»
+notification shows progress. «باز کردن با…» and the app update still use the progress dialog: the
+user is waiting to open the file.
