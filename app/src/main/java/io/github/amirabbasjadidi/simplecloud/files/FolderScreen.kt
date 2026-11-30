@@ -114,6 +114,7 @@ fun FolderScreen(
     onOpenFolder: (Folder) -> Unit,
     onViewImage: (FileItem) -> Unit,
     onOpenTrash: () -> Unit,
+    onPreview: (FileItem) -> Unit,
 ) {
     val context = LocalContext.current
     val model: FolderModel = viewModel(key = "folder-$folderId") { FolderModel(context.applicationContext as Application, folderId) }
@@ -240,7 +241,14 @@ fun FolderScreen(
             } else {
                 state.listing?.breadcrumbs?.takeIf { it.isNotEmpty() }?.let { Breadcrumbs(it, onCrumb) }
             }
-            Content(model, onOpenFolder, onViewImage, onSave = saveFile,
+            Content(model, onOpenFolder, onOpen = { file ->
+                    // The web's SC.preview: images in the viewer, video/audio/PDF/text in the preview, others download and open.
+                    when {
+                        file.viewable -> onViewImage(file)
+                        file.previewKind in PREVIEW_KINDS -> onPreview(file)
+                        else -> model.open(file)
+                    }
+                }, onSave = saveFile,
                 onZip = { folder -> saveZip(emptyList(), listOf(folder.id), folder.name + ".zip") },
                 onUpload = pickFiles, onDialog = { dialog = it })
         }
@@ -285,23 +293,7 @@ fun FolderScreen(
         null -> {}
     }
 
-    model.transfer?.let { t ->
-        AlertDialog(
-            onDismissRequest = {},
-            shape = RoundedCornerShape(Dimens.radiusLg),
-            title = { Text(stringResource(R.string.downloading)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(Dimens.space3)) {
-                    Text(t.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    val p = t.progress
-                    if (p == null) LinearProgressIndicator(Modifier.fillMaxWidth()) // a ZIP has no size
-                    else LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth())
-                }
-            },
-            confirmButton = {},
-            dismissButton = { TextButton(onClick = model::cancelTransfer) { Text(stringResource(R.string.cancel)) } },
-        )
-    }
+    model.transfer?.let { TransferDialog(it, model::cancelTransfer) }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -309,7 +301,7 @@ fun FolderScreen(
 private fun Content(
     model: FolderModel,
     onOpenFolder: (Folder) -> Unit,
-    onViewImage: (FileItem) -> Unit,
+    onOpen: (FileItem) -> Unit,
     onSave: (FileItem) -> Unit,
     onZip: (Folder) -> Unit,
     onUpload: () -> Unit,
@@ -370,7 +362,7 @@ private fun Content(
                     items(listing.files, key = { "f${it.id}" }) { file ->
                         val t = Target(file.id, file.name, isFolder = false, parent = file.folderId)
                         val key = "f${file.id}"
-                        FileRow(file, onOpen = { if (file.viewable) onViewImage(file) else model.open(file) }, onSave = { onSave(file) },
+                        FileRow(file, onOpen = { onOpen(file) }, onSave = { onSave(file) },
                             selected = if (selecting) key in model.selected else null, onSelect = { model.toggle(key) }) {
                             MenuItem(R.string.select, R.drawable.ic_check) { it(); model.toggle(key) }
                             MenuItem(R.string.rename, R.drawable.ic_edit) { it(); onDialog(Dialog.Rename(t)) }
@@ -406,6 +398,8 @@ private fun Breadcrumbs(crumbs: List<Crumb>, onCrumb: (Crumb?) -> Unit) {
         }
     }
 }
+
+private val PREVIEW_KINDS = setOf("video", "audio", "pdf", "text")
 
 /** What the screen asks with a dialog. */
 sealed interface Dialog {
@@ -574,16 +568,4 @@ private fun formatDate(createdAt: String): String {
         DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, uLocale)
     }
     return parseUtc(createdAt)?.let { format.format(Date.from(it)) } ?: createdAt
-}
-
-/** ACTION_VIEW through our FileProvider; false when no app on the phone takes this type. */
-private fun openWithOtherApp(context: Context, file: FileItem, local: java.io.File): Boolean {
-    val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", local)
-    val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, file.mimeType).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    return try {
-        context.startActivity(intent)
-        true
-    } catch (_: ActivityNotFoundException) {
-        false
-    }
 }

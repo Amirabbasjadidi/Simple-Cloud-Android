@@ -77,6 +77,8 @@ dependencies {
     implementation(libs.work.runtime)
     implementation(libs.room.runtime)
     ksp(libs.room.compiler)
+    implementation(libs.media3.exoplayer) // approved for video/audio preview
+    implementation(libs.media3.ui)
     debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.junit)
