@@ -145,27 +145,49 @@ fun ConfirmDialog(title: String, text: String, confirm: String, onDismiss: () ->
  */
 @Composable
 fun MoveDialog(targets: List<Target>, onDismiss: () -> Unit, onConfirm: suspend (Long?) -> String?) {
+    FolderPickerDialog(
+        title = if (targets.size == 1) stringResource(R.string.move_title, targets.first().name)
+            else pluralStringResource(R.plurals.move_many, targets.size, targets.size),
+        confirm = stringResource(R.string.move),
+        initial = targets.first().parent.takeIf { p -> targets.all { it.parent == p } },
+        notInside = targets.filter { it.isFolder }.map { it.id }.toSet(),
+        canConfirm = { chosen -> targets.any { it.parent != chosen } },
+        onDismiss = onDismiss,
+    ) { onConfirm(it.id) }
+}
+
+/**
+ * A radio list of every folder by its full path («پوشهٔ مقصد»), [initial] preselected (null = My
+ * files), leaving out [notInside] and their subfolders. [onConfirm] returns an error (shown, the
+ * dialog stays) or null. Used for move and for the destination of a manual upload.
+ */
+@Composable
+fun FolderPickerDialog(
+    title: String,
+    confirm: String,
+    initial: Long?,
+    notInside: Set<Long> = emptySet(),
+    canConfirm: (Long?) -> Boolean = { true },
+    onDismiss: () -> Unit,
+    onConfirm: suspend (Destination) -> String?,
+) {
     val context = LocalContext.current
     val root = stringResource(R.string.my_files)
     val loadFailed = stringResource(R.string.load_failed)
     var folders by remember { mutableStateOf<List<Destination>?>(null) }
-    var chosen by remember { mutableStateOf(targets.first().parent.takeIf { p -> targets.all { it.parent == p } }) }
+    var chosen by remember { mutableStateOf(initial) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) {
         val all = runCatching { withContext(Dispatchers.IO) { Account.call(context) { it.folders() } } }
         if (all.isFailure) error = loadFailed
-        folders = listOf(Destination(null, root)) +
-            folderPaths(all.getOrDefault(emptyList()), notInside = targets.filter { it.isFolder }.map { it.id }.toSet())
+        folders = listOf(Destination(null, root)) + folderPaths(all.getOrDefault(emptyList()), notInside)
     }
     AlertDialog(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(Dimens.radiusLg),
-        title = {
-            Text(if (targets.size == 1) stringResource(R.string.move_title, targets.first().name)
-                else pluralStringResource(R.plurals.move_many, targets.size, targets.size))
-        },
+        title = { Text(title) },
         text = {
             val list = folders
             if (list == null) CircularProgressIndicator() else Column {
@@ -177,14 +199,16 @@ fun MoveDialog(targets: List<Target>, onDismiss: () -> Unit, onConfirm: suspend 
             }
         },
         confirmButton = {
-            TextButton(enabled = folders != null && !busy && targets.any { it.parent != chosen }, onClick = {
+            // A chosen folder that vanished from the list (e.g. deleted meanwhile) can't be confirmed.
+            val pick = folders?.find { it.id == chosen }
+            TextButton(enabled = pick != null && !busy && canConfirm(chosen), onClick = {
                 busy = true
                 scope.launch {
-                    error = onConfirm(chosen)
+                    error = onConfirm(pick!!)
                     busy = false
                     if (error == null) onDismiss()
                 }
-            }) { Text(stringResource(R.string.move)) }
+            }) { Text(confirm) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
