@@ -231,10 +231,11 @@ class ApiClientTest {
 
     @Test fun trashListRestoreEmpty() {
         respond(200, """{"files": [{"id": 18, "name": "a.jpg", "size": 10, "mime_type": "image/jpeg",
-            "deleted_at": 1764400000.5, "purge_at": 1766992000.5, "folder": "Photos / 2026"}], "total_size": 10}""") // trash.list_trash
+            "deleted_at": 1764400000.5, "purge_at": 1766992000.5, "folder": "Photos / 2026"}], "total_size": 10, "days": 30}""") // trash.list_trash
         val trash = api.trash()
         assertEquals(TrashItem(18, "a.jpg", 10, "image/jpeg", 1764400000.5, 1766992000.5, "Photos / 2026"), trash.files.single())
         assertEquals(10L, trash.totalSize)
+        assertEquals(30, trash.days)
         request()
         respond(200, """{"success": true, "folder_id": null, "name": "a (1).jpg"}""") // trash.restore
         assertEquals(Restored(null, "a (1).jpg"), api.restore(18))

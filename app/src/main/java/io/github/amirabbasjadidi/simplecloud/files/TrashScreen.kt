@@ -179,11 +179,11 @@ fun TrashScreen(bottomBar: @Composable () -> Unit, onBack: () -> Unit) {
     }
 }
 
-/** The intro (days come from the files themselves: purge_at − deleted_at), the total, and "Empty trash". */
+/** The intro (TRASH_DAYS; an older server: from a file's purge_at − deleted_at), the total, and "Empty trash". */
 @Composable
 private fun Header(trash: Trash, onEmpty: () -> Unit) {
     Column(Modifier.padding(Dimens.space4), verticalArrangement = Arrangement.spacedBy(Dimens.space2)) {
-        val keepDays = trash.files.first().let { ((it.purgeAt - it.deletedAt) / DAY).roundToInt() }
+        val keepDays = trash.days ?: trash.files.first().let { ((it.purgeAt - it.deletedAt) / DAY).roundToInt() }
         Text(pluralStringResource(R.plurals.trash_intro, keepDays, keepDays), style = MaterialTheme.typography.bodyMedium)
         Text(pluralStringResource(R.plurals.trash_total, trash.files.size, trash.files.size, sizeText(trash.totalSize)),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
