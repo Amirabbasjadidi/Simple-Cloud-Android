@@ -68,6 +68,8 @@ Release APKs are signed with your own key. The key and its passwords never go in
 
 Without `keystore.properties` the release build is unsigned (and can't be installed).
 
+Published releases are built by GitHub Actions from a `v*` tag: see [docs/release.md](docs/release.md).
+
 ## Pairing with a server
 
 No password ever reaches the app: it gets a device token.
