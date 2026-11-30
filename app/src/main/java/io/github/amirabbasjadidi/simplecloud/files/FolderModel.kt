@@ -155,7 +155,7 @@ class FolderModel(app: Application, private val folderId: Long?) : AndroidViewMo
     }
 
     /**
-     * Draws the missing PDF/video thumbnails of this listing one at a time (static/thumbs.js); a new
+     * Draws the missing image/PDF/video thumbnails of this listing one at a time (static/thumbs.js); a new
      * listing replaces the queue. Each one shows as soon as it is stored.
      */
     private fun makeThumbs(listing: Listing) {

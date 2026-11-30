@@ -484,11 +484,12 @@ private fun FileRow(
         file.viaLink -> " · " + stringResource(R.string.via_link)
         else -> ""
     }
-    // The web's thumbs: images themselves (Coil decodes them at tile size), else a ready thumbnail;
-    // audio covers are read by the server on the first request ("missing").
+    // The web's thumbs: a ready thumbnail, else an image itself (small, or until its thumbnail is made;
+    // Coil decodes it at tile size); audio covers are read by the server on the first request ("missing").
     val thumbnail = when {
+        file.thumb == "ready" -> file.thumbUrl
         file.viewable -> file.previewUrl
-        file.thumb == "ready" || (file.thumb == "missing" && file.previewKind == "audio") -> file.thumbUrl
+        file.thumb == "missing" && file.previewKind == "audio" -> file.thumbUrl
         else -> null
     }
     ItemRow(

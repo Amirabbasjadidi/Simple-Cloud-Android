@@ -46,7 +46,7 @@ object Downloads {
         }
     }
 
-    private suspend fun copy(context: Context, path: String, size: Long, out: OutputStream, onProgress: (Float) -> Unit) {
+    internal suspend fun copy(context: Context, path: String, size: Long, out: OutputStream, onProgress: (Float) -> Unit) {
         Account.call(context) { it.download(path) }.use { response ->
             val input = response.body.byteStream()
             val buffer = ByteArray(64 * 1024)
