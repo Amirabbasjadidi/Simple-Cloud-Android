@@ -74,8 +74,9 @@ data class TrashItem(
     val folder: String = "",
 )
 
+/** [days] is TRASH_DAYS; servers before Phase 4 don't send it. */
 @Serializable
-data class Trash(val files: List<TrashItem> = emptyList(), val totalSize: Long = 0)
+data class Trash(val files: List<TrashItem> = emptyList(), val totalSize: Long = 0, val days: Int? = null)
 
 @Serializable
 data class Restored(val folderId: Long? = null, val name: String)
