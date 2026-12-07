@@ -73,6 +73,8 @@ class FolderModel(app: Application, private val folderId: Long?) : AndroidViewMo
     sealed interface Event {
         data class Open(val file: FileItem, val local: File) : Event
         data class Message(val text: String) : Event
+        /** Hand [url] (a fresh stream link) to another app's player. */
+        data class Play(val file: FileItem, val url: String) : Event
         /** Files went to the trash: the snackbar says [text] and offers "Undo". */
         data class Trashed(val files: List<FileItem>, val text: String) : Event
     }
@@ -194,6 +196,9 @@ class FolderModel(app: Application, private val folderId: Long?) : AndroidViewMo
         val local = Downloads.toCache(getApplication(), file, progress)
         event = Event.Open(file, local)
     }
+
+    /** "Play in another app": asks the server for a play link, then the screen hands it on. */
+    fun play(file: FileItem) = viewModelScope.launch { event = playEvent(getApplication(), file) }
 
     /** Download into a file the user picked, in the background (Transfers). */
     fun save(file: FileItem, uri: Uri) = queueSave(file.downloadUrl, file.name, file.size, uri)
