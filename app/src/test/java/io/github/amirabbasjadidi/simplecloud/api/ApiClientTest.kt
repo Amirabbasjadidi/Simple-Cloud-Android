@@ -460,9 +460,10 @@ class ApiClientTest {
     // ---- play in another app (docs/api.md §3 "Stream link")
 
     @Test fun streamLink() {
-        respond(200, """{"success": true, "url": "http://cloud.lan/stream/abc/movie.mkv", "expires_at": 1796000000,
+        // files.py stream_link: expires_at is time.time() + …, a float
+        respond(200, """{"success": true, "url": "http://cloud.lan/stream/abc/movie.mkv", "expires_at": 1796000000.53,
             "valid_hours": 24}""")
-        assertEquals(StreamLink("http://cloud.lan/stream/abc/movie.mkv", 1796000000, 24), api.streamLink(18))
+        assertEquals(StreamLink("http://cloud.lan/stream/abc/movie.mkv", 1796000000.53, 24), api.streamLink(18))
         val req = request()
         assertEquals("POST", req.method)
         assertEquals("/api/files/18/stream", req.url.encodedPath)
