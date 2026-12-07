@@ -38,4 +38,10 @@ class FormatTest {
         assertEquals(1764321120L, parseUtc("2025-11-28 09:12:00")?.epochSecond)
         assertNull(parseUtc("…"))
     }
+
+    @Test fun playTypeForThePlayerChooser() {
+        assertEquals("audio/*", playMime("audio/mpeg"))
+        assertEquals("video/*", playMime("video/x-matroska"))
+        assertEquals("video/*", playMime("application/octet-stream")) // an MKV the server knows by its extension
+    }
 }

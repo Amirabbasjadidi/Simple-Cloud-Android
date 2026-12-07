@@ -143,6 +143,9 @@
     <!-- preview (website terms unless marked) -->
     <string name="close_preview">بستن پیش‌نمایش</string>
     <string name="open_with">باز کردن با برنامهٔ دیگر</string> <!-- app-only -->
+    <string name="play_in_other_app">پخش در برنامهٔ دیگر</string>
+    <string name="no_player_title">پخش‌کننده‌ای پیدا نشد</string> <!-- app-only -->
+    <string name="no_player_text">برنامه‌ای برای پخش این فایل روی گوشی نیست. یک پخش‌کننده مثل VLC یا MX Player را از گوگل‌پلی نصب کنید و دوباره امتحان کنید.</string> <!-- app-only -->
     <string name="page_of">صفحهٔ %1$d از %2$d</string>
     <string name="text_truncated">فقط ۲۵۶ کیلوبایت اول نمایش داده می‌شود. برای دیدن همه، فایل را دانلود کنید.</string>
     <!-- share links and upload links (website terms) -->

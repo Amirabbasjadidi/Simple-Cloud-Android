@@ -137,6 +137,7 @@ fun FolderScreen(
     val grid by AppSettings.gridView(LocalContext.current)
     var moreMenu by remember { mutableStateOf(false) }
     var dialog by remember { mutableStateOf<Dialog?>(null) }
+    var noPlayer by remember { mutableStateOf(false) }
 
     // "Save": the picker gets the file's own type and name; [saveTo] runs once the user picked where.
     var saveMime by remember { mutableStateOf("application/octet-stream") }
@@ -174,6 +175,7 @@ fun FolderScreen(
     LaunchedEffect(model.event) {
         when (val e = model.event) {
             is FolderModel.Event.Open -> if (!openWithOtherApp(context, e.file, e.local)) snackbar.showSnackbar(noApp)
+            is FolderModel.Event.Play -> if (!playInOtherApp(context, e.file, e.url)) noPlayer = true
             is FolderModel.Event.Message -> snackbar.showSnackbar(e.text)
             // The web's toast with "Undo" (8 s); Long here, and it stays while TalkBack reads it.
             is FolderModel.Event.Trashed -> {
@@ -323,6 +325,7 @@ fun FolderScreen(
     }
 
     model.transfer?.let { TransferDialog(it, model::cancelTransfer) }
+    if (noPlayer) NoPlayerDialog { noPlayer = false }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -404,6 +407,7 @@ private fun Content(
                         FileRow(file, grid, onOpen = { onOpen(file) }, onSave = { onSave(file) },
                             selected = if (selecting) key in model.selected else null, onSelect = { model.toggle(key) }) {
                             MenuItem(R.string.select, R.drawable.ic_check) { it(); model.toggle(key) }
+                            if (file.streamable) MenuItem(R.string.play_in_other_app, R.drawable.ic_play) { it(); model.play(file) }
                             MenuItem(R.string.share, R.drawable.ic_link) { it(); onLink(LinkTarget(false, file.id, false, file.name)) }
                             MenuItem(R.string.rename, R.drawable.ic_edit) { it(); onDialog(Dialog.Rename(t)) }
                             MenuItem(R.string.move, R.drawable.ic_move) { it(); onDialog(Dialog.Move(listOf(t))) }

@@ -208,6 +208,8 @@ class PreviewModel(app: Application, val file: FileItem) : AndroidViewModel(app)
         event = FolderModel.Event.Message(getApplication<Application>().getString(R.string.download_queued))
     }
 
+    fun play() = viewModelScope.launch { event = playEvent(getApplication(), file) }
+
     fun cancelTransfer() = transfers.cancel()
 
     private fun runTransfer(work: suspend ((Float) -> Unit) -> Unit) = transfers.run(file.name, work = work)
@@ -229,6 +231,7 @@ fun PreviewScreen(file: FileItem, onBack: () -> Unit) {
     val model: PreviewModel = viewModel(key = "preview-${file.id}") { PreviewModel(context.applicationContext as Application, file) }
     val snackbar = remember { SnackbarHostState() }
     var menu by remember { mutableStateOf(false) }
+    var noPlayer by remember { mutableStateOf(false) }
     val saveLauncher = rememberLauncherForActivityResult(object : ActivityResultContracts.CreateDocument("*/*") {
         override fun createIntent(context: Context, input: String) = super.createIntent(context, input).setType(file.mimeType)
     }) { uri -> if (uri != null) model.save(uri) }
@@ -236,6 +239,7 @@ fun PreviewScreen(file: FileItem, onBack: () -> Unit) {
     LaunchedEffect(model.event) {
         when (val e = model.event) {
             is FolderModel.Event.Open -> if (!openWithOtherApp(context, e.file, e.local)) snackbar.showSnackbar(noApp)
+            is FolderModel.Event.Play -> if (!playInOtherApp(context, e.file, e.url)) noPlayer = true
             is FolderModel.Event.Message -> snackbar.showSnackbar(e.text)
             else -> {}
         }
@@ -252,6 +256,11 @@ fun PreviewScreen(file: FileItem, onBack: () -> Unit) {
             Box {
                 IconButton(onClick = { menu = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.more_actions)) }
                 DropdownMenu(menu, onDismissRequest = { menu = false }) {
+                    if (file.streamable) DropdownMenuItem(
+                        text = { Text(stringResource(R.string.play_in_other_app)) },
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_play), null) },
+                        onClick = { menu = false; model.play() },
+                    )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.open_with)) },
                         leadingIcon = { Icon(painterResource(R.drawable.ic_share), null) },
@@ -280,6 +289,7 @@ fun PreviewScreen(file: FileItem, onBack: () -> Unit) {
         }
     }
     model.transfer?.let { TransferDialog(it, model::cancelTransfer) }
+    if (noPlayer) NoPlayerDialog { noPlayer = false }
 }
 
 /** Media3's PlayerView: its own accessible controls. Video fills the width on black; audio keeps the controls shown. */

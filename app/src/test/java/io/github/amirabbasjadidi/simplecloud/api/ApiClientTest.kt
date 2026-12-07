@@ -178,7 +178,7 @@ class ApiClientTest {
        "preview_kind": "image",
        "download_url": "/files/18/download", "preview_url": "/files/18/preview",
        "thumb": null, "thumb_url": "/files/18/thumb",
-       "uploaded_by": null, "via_link": false}""" // docs/api.md
+       "uploaded_by": null, "via_link": false, "streamable": false}""" // docs/api.md
 
     @Test fun folderListing() {
         respond(200, """{"folder": {"id": 3, "name": "Photos", "parent_id": null, "created_at": "2026-11-20 10:00:00"},
@@ -198,6 +198,7 @@ class ApiClientTest {
         assertEquals("/files/18/preview", file.previewUrl)
         assertNull(file.thumb)
         assertFalse(file.viaLink)
+        assertFalse(file.streamable)
 
         val url = request().url
         assertEquals("/api/files", url.encodedPath)
@@ -454,5 +455,25 @@ class ApiClientTest {
         val req = request()
         assertEquals("DELETE", req.method)
         assertEquals("/api/uploads/u1", req.url.encodedPath)
+    }
+
+    // ---- play in another app (docs/api.md §3 "Stream link")
+
+    @Test fun streamLink() {
+        respond(200, """{"success": true, "url": "http://cloud.lan/stream/abc/movie.mkv", "expires_at": 1796000000,
+            "valid_hours": 24}""")
+        assertEquals(StreamLink("http://cloud.lan/stream/abc/movie.mkv", 1796000000, 24), api.streamLink(18))
+        val req = request()
+        assertEquals("POST", req.method)
+        assertEquals("/api/files/18/stream", req.url.encodedPath)
+        assertEquals("Bearer tok-123", req.headers["Authorization"])
+
+        respond(400, """{"success": false, "error": "Only video and audio files can be played in another app."}""")
+        val e = assertThrows<ApiException> { api.streamLink(19) }
+        assertEquals(400, e.status)
+        assertEquals("Only video and audio files can be played in another app.", e.message)
+        request()
+        respond(404, """{"success": false, "error": "File not found."}""")
+        assertEquals(404, assertThrows<ApiException> { api.streamLink(20) }.status)
     }
 }

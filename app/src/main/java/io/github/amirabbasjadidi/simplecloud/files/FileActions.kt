@@ -21,6 +21,11 @@ import io.github.amirabbasjadidi.simplecloud.api.FileItem
 import io.github.amirabbasjadidi.simplecloud.ui.theme.Dimens
 import java.io.File
 import android.app.Application
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
+import io.github.amirabbasjadidi.simplecloud.auth.Account
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -59,6 +64,56 @@ fun openWithOtherApp(context: Context, file: FileItem, local: File): Boolean {
     } catch (_: ActivityNotFoundException) {
         false
     }
+}
+
+/** The type a stream link is offered as: audio players for audio, video players (they play audio too) otherwise. */
+fun playMime(mimeType: String) = if (mimeType.startsWith("audio/")) "audio/*" else "video/*"
+
+/** A fresh play link from the server on every tap (never stored): [FolderModel.Event.Play], or the server's error. */
+suspend fun playEvent(app: Application, file: FileItem): FolderModel.Event = try {
+    FolderModel.Event.Play(file, withContext(Dispatchers.IO) { Account.call(app) { it.streamLink(file.id) } }.url)
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    FolderModel.Event.Message(errorText(app, e, R.string.load_failed))
+}
+
+/** The link (no sign-in needed) to a player the user picks: VLC, MX Player…; false when no app plays it. */
+fun playInOtherApp(context: Context, file: FileItem, url: String): Boolean {
+    val intent = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(url), playMime(file.mimeType))
+        .putExtra(Intent.EXTRA_TITLE, file.name)
+        .putExtra("title", file.name) // VLC and MX Player read this one
+    // Needs the <queries> in the manifest to see the players (Android 11+).
+    if (context.packageManager.queryIntentActivities(intent, 0).isEmpty()) return false
+    context.startActivity(Intent.createChooser(intent, context.getString(R.string.play_in_other_app)))
+    return true
+}
+
+/** No player on the phone: offer VLC or MX Player in the Play Store. */
+@Composable
+fun NoPlayerDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    fun store(pkg: String) {
+        onDismiss()
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg")))
+        } catch (_: ActivityNotFoundException) { // no Play Store: its website
+            try {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$pkg")))
+            } catch (_: ActivityNotFoundException) {}
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(Dimens.radiusLg),
+        title = { Text(stringResource(R.string.no_player_title)) },
+        text = { Text(stringResource(R.string.no_player_text)) },
+        confirmButton = {
+            TextButton(onClick = { store("org.videolan.vlc") }) { Text("VLC") }
+            TextButton(onClick = { store("com.mxtech.videoplayer.ad") }) { Text("MX Player") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 /**

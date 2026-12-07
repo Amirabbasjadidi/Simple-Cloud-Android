@@ -146,6 +146,9 @@ class ApiClient(
     fun putThumb(fileId: Long, jpeg: ByteArray): String =
         call<ThumbStored>(Request.Builder().url(url("files/$fileId/thumb")).put(jpeg.toRequestBody(JPEG))).thumb
 
+    /** A fresh play link for another app (video/audio only: 400 otherwise, 404 if the file is gone). */
+    fun streamLink(id: Long): StreamLink = post("api/files/$id/stream", buildJsonObject {})
+
     // ---- share links and upload links (docs/api.md §6); null options = none
 
     /** A link to a file ([folder] false) or a whole folder. */
