@@ -89,16 +89,6 @@ usually over the local network with no internet needed, and it never stores your
 </tr>
 </table>
 
-## 📸 Screenshots
-
-<div align="center">
-
-| Files | Preview | Play in another app | Backup |
-|:---:|:---:|:---:|:---:|
-| _coming soon_ | _coming soon_ | _coming soon_ | _coming soon_ |
-
-</div>
-
 ## 📦 Install
 
 Android 8.0 (API 26) or newer.
