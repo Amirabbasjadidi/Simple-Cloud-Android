@@ -77,7 +77,7 @@ internal data class FolderCreated(val folder: Folder)
 
 /** A temporary play link that needs no sign-in (docs/api.md §3); never stored. [expiresAt] is Unix seconds. */
 @Serializable
-data class StreamLink(val url: String, val expiresAt: Long? = null, val validHours: Int? = null)
+data class StreamLink(val url: String, val expiresAt: Double? = null, val validHours: Int? = null)
 
 /** A file in the trash: [folder] is the path it came from ("" = My files); times are Unix seconds. */
 @Serializable
