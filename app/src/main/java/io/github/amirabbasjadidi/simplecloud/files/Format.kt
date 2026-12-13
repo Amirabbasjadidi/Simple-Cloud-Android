@@ -31,6 +31,21 @@ enum class Kind(val icon: Int) {
 /** Opens in the app's viewer (the rest goes to another app). SVG is excluded, like the web's thumbnails. */
 val FileItem.viewable get() = Kind.of(mimeType) == Kind.IMAGE && mimeType != "image/svg+xml" && previewKind == "image"
 
+/** A video by type, or a playable file that isn't audio (an MKV the server knows by its extension). */
+val FileItem.isVideo get() = mimeType.startsWith("video/") || (streamable && !mimeType.startsWith("audio/"))
+
+/**
+ * The picture for a file's tile, from `thumb` (docs/api.md §2), or null for the type icon: a ready thumbnail;
+ * for video and audio a `missing` one too (the server makes it on that first GET, 404 = none); else an
+ * image itself (small, or until its thumbnail is drawn and stored).
+ */
+val FileItem.thumbnail: String? get() = when {
+    thumb == "ready" -> thumbUrl
+    thumb == "missing" && (isVideo || mimeType.startsWith("audio/") || previewKind == "audio") -> thumbUrl
+    viewable -> previewUrl
+    else -> null
+}
+
 /**
  * The web's formatBytes(): 1024 steps, one decimal under 10 (except bytes), digits in the UI language
  * (Persian digits in the Persian UI). [units] = the unit names, B…TB, already translated.

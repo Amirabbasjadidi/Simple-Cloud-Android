@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.Dp
 import io.github.amirabbasjadidi.simplecloud.AppSettings
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -516,18 +517,11 @@ private fun FileRow(
         file.viaLink -> " · " + stringResource(R.string.via_link)
         else -> ""
     }
-    // The web's thumbs: a ready thumbnail, else an image itself (small, or until its thumbnail is made;
-    // Coil decodes it at tile size); audio covers are read by the server on the first request ("missing").
-    val thumbnail = when {
-        file.thumb == "ready" -> file.thumbUrl
-        file.viewable -> file.previewUrl
-        file.thumb == "missing" && file.previewKind == "audio" -> file.thumbUrl
-        else -> null
-    }
     Item(
         grid,
-        thumbnail = thumbnail,
-        icon = Kind.of(file.mimeType).icon,
+        thumbnail = file.thumbnail,
+        video = file.isVideo,
+        icon = (if (file.isVideo) Kind.VIDEO else Kind.of(file.mimeType)).icon,
         iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
         name = file.name,
         details = sizeText(file.size) + " · " + formatDate(file.createdAt) + by,
@@ -549,6 +543,7 @@ private fun FileRow(
 private fun Item(
     grid: Boolean,
     thumbnail: String? = null,
+    video: Boolean = false,
     icon: Int,
     iconTint: androidx.compose.ui.graphics.Color,
     name: String,
@@ -557,7 +552,7 @@ private fun Item(
     selected: Boolean?,
     onSelect: () -> Unit,
     trailing: @Composable () -> Unit = {},
-) = if (grid) ItemTile(thumbnail, icon, iconTint, name, details, onClick, selected, onSelect, trailing)
+) = if (grid) ItemTile(thumbnail, video, icon, iconTint, name, details, onClick, selected, onSelect, trailing)
     else ItemRow(thumbnail, icon, iconTint, name, details, onClick, selected, onSelect, trailing)
 
 /** Tap opens, long press selects; while selecting a tap toggles (a checkbox for TalkBack). */
@@ -572,15 +567,25 @@ private fun Modifier.itemAction(selected: Boolean?, onClick: () -> Unit, onSelec
         Modifier.toggleable(selected, role = Role.Checkbox) { onSelect() }
     }
 
-/** The thumbnail drawn over the kind icon; if it fails to load nothing is drawn and the icon shows, like the web's onerror. */
+/**
+ * The thumbnail drawn over the kind icon, cropped to fill; if it fails to load nothing is drawn and the icon
+ * shows, like the web's onerror. A loaded video picture gets a small play badge ([video]).
+ */
 @Composable
-private fun Thumb(thumbnail: String?, icon: Int, iconTint: androidx.compose.ui.graphics.Color, iconSize: Dp, modifier: Modifier) {
+private fun Thumb(thumbnail: String?, icon: Int, iconTint: androidx.compose.ui.graphics.Color, iconSize: Dp, modifier: Modifier, video: Boolean = false) {
     Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(Dimens.radius)), contentAlignment = Alignment.Center) {
         Icon(painterResource(icon), null, Modifier.size(iconSize), tint = iconTint)
         if (thumbnail != null) {
             val context = LocalContext.current
+            var loaded by remember(thumbnail) { mutableStateOf(false) }
             remember(thumbnail) { serverImage(context, thumbnail) }?.let {
-                AsyncImage(it, null, Modifier.matchParentSize().clip(RoundedCornerShape(Dimens.radius)), contentScale = ContentScale.Crop)
+                AsyncImage(it, null, Modifier.matchParentSize().clip(RoundedCornerShape(Dimens.radius)),
+                    contentScale = ContentScale.Crop, onSuccess = { loaded = true })
+            }
+            if (video && loaded) {
+                Box(Modifier.size(36.dp).background(Scrim, CircleShape), contentAlignment = Alignment.Center) {
+                    Icon(painterResource(R.drawable.ic_play), null, Modifier.size(18.dp), tint = androidx.compose.ui.graphics.Color.White)
+                }
             }
         }
     }
@@ -598,6 +603,7 @@ private fun detailsColor(selected: Boolean?) =
 @Composable
 private fun ItemTile(
     thumbnail: String?,
+    video: Boolean,
     icon: Int,
     iconTint: androidx.compose.ui.graphics.Color,
     name: String,
@@ -615,7 +621,7 @@ private fun ItemTile(
             .itemAction(selected, onClick, onSelect)
             .padding(Dimens.space2),
     ) {
-        Thumb(thumbnail, icon, iconTint, 40.dp, Modifier.fillMaxWidth().height(120.dp))
+        Thumb(thumbnail, icon, iconTint, 40.dp, Modifier.fillMaxWidth().height(120.dp), video)
         Text(name, Modifier.padding(top = Dimens.space2), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(details, style = MaterialTheme.typography.bodySmall, color = detailsColor(selected), maxLines = 2, overflow = TextOverflow.Ellipsis)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
