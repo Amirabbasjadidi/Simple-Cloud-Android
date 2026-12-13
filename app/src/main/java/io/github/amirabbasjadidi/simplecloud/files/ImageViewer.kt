@@ -45,7 +45,7 @@ import io.github.amirabbasjadidi.simplecloud.ui.WhiteSystemBarIcons
 import io.github.amirabbasjadidi.simplecloud.ui.theme.Dimens
 import okhttp3.HttpUrl.Companion.toHttpUrl
 
-private val Scrim = Color.Black.copy(alpha = 0.7f)
+internal val Scrim = Color.Black.copy(alpha = 0.7f) // also the play badge on video tiles
 
 /**
  * Full-screen image (the file's preview_url, with the device token): pinch to zoom, drag to pan,

@@ -12,15 +12,12 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.media.ExifInterface
 import android.graphics.pdf.PdfRenderer
-import android.media.MediaMetadataRetriever
 import android.os.ParcelFileDescriptor
 import androidx.core.graphics.createBitmap
-import androidx.core.graphics.scale
 import io.github.amirabbasjadidi.simplecloud.api.FileItem
 import io.github.amirabbasjadidi.simplecloud.auth.Account
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.HttpUrl.Companion.toHttpUrl
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -29,9 +26,10 @@ import coil3.SingletonImageLoader
 import coil3.request.CachePolicy
 
 /**
- * Thumbnails for images (a ~320 px copy), PDFs (page 1) and videos (a frame near the start), drawn on the phone once and stored
+ * Thumbnails for images (a ~320 px copy) and PDFs (page 1), drawn on the phone once and stored
  * on the server (PUT /files/<id>/thumb), like the web's static/thumbs.js. A file that can't be drawn
  * gets an empty upload ("none"), so nobody tries again; a network failure just leaves it for next time.
+ * Video and audio thumbnails are made by the server on the first GET (see [thumbnail]).
  */
 object Thumbs {
     private const val WIDTH = 320
@@ -39,12 +37,12 @@ object Thumbs {
     private const val MAX_BYTES = 300 * 1024 // the server's limit
 
     /** Files the listing says still need one. */
-    fun needed(file: FileItem) = file.thumb == "missing" && file.previewKind in setOf("image", "pdf", "video")
+    fun needed(file: FileItem) = file.thumb == "missing" && file.previewKind in setOf("image", "pdf")
 
     /** Draws and stores [file]'s thumbnail; returns the new `thumb` value, or null when it should be tried later. */
     suspend fun make(context: Context, file: FileItem): String? = withContext(Dispatchers.IO) {
         val kind = file.previewKind
-        if (kind != "video" && file.size > MAX_DOWNLOAD) return@withContext null
+        if (file.size > MAX_DOWNLOAD) return@withContext null
         // Only the download can mean "offline, try next time"; PdfRenderer also throws IOException for a broken PDF.
         val local = try {
             when (kind) {
@@ -57,18 +55,14 @@ object Thumbs {
                         throw e
                     }
                 }
-                else -> null
+                else -> return@withContext null
             }
         } catch (e: IOException) {
             return@withContext null
         }
         try {
             val jpeg = try {
-                val bitmap = when (kind) {
-                    "pdf" -> pdfPage(local!!)
-                    "image" -> imageCopy(local!!)
-                    else -> videoFrame(file)
-                }
+                val bitmap = if (kind == "pdf") pdfPage(local) else imageCopy(local)
                 bitmap?.let { jpeg(it).also { _ -> it.recycle() } } ?: ByteArray(0)
             } catch (e: Exception) {
                 ByteArray(0) // broken PDF, undecodable image, unsupported codec…: recorded as "no thumbnail", like the web
@@ -77,7 +71,7 @@ object Thumbs {
         } catch (e: IOException) {
             null
         } finally {
-            if (kind == "image") local?.delete()
+            if (kind == "image") local.delete()
         }
     }
 
@@ -144,27 +138,6 @@ object Thumbs {
                     return bitmap
                 }
             }
-        }
-    }
-
-    /** Reads only what it needs over HTTP (Range), with the token, like the web's <video preload="metadata">. */
-    private fun videoFrame(file: FileItem): Bitmap {
-        val session = Account.session.value ?: throw IOException("not paired")
-        val url = session.server.toHttpUrl().resolve(file.previewUrl).toString()
-        val retriever = MediaMetadataRetriever()
-        try {
-            retriever.setDataSource(url, mapOf("Authorization" to "Bearer ${session.token}"))
-            val durationMs = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0
-            val atMs = minOf(1000, durationMs / 10) // the web: min(1 s, duration / 10)
-            val frame = retriever.getFrameAtTime(atMs * 1000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
-                ?: throw IllegalStateException("no frame")
-            return frame.scale(WIDTH, maxOf(1, WIDTH * frame.height / frame.width))
-                .also { if (it !== frame) frame.recycle() }
-        } catch (e: RuntimeException) {
-            // MediaMetadataRetriever reports network and codec problems alike; treat as "can't draw".
-            throw IllegalStateException(e)
-        } finally {
-            retriever.release()
         }
     }
 

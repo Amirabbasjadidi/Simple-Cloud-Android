@@ -2,6 +2,7 @@ package io.github.amirabbasjadidi.simplecloud.files
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import io.github.amirabbasjadidi.simplecloud.api.FileItem
 import org.junit.Test
 import java.util.Locale
 
@@ -43,5 +44,30 @@ class FormatTest {
         assertEquals("audio/*", playMime("audio/mpeg"))
         assertEquals("video/*", playMime("video/x-matroska"))
         assertEquals("video/*", playMime("application/octet-stream")) // an MKV the server knows by its extension
+    }
+
+    private fun file(name: String, mime: String, kind: String?, thumb: String?, streamable: Boolean = false) =
+        FileItem(7, name, 1000, mime, "2026-12-14 10:00:00", previewKind = kind, downloadUrl = "/files/7/download",
+            previewUrl = "/files/7/preview", thumb = thumb, thumbUrl = "/files/7/thumb", streamable = streamable)
+
+    @Test fun thumbnailFromThumbNotPreviewKind() { // docs/api.md §2 `thumb`
+        // An MKV: no preview, the server only knows it by extension; it still gets the server's frame.
+        val mkv = file("a.mkv", "application/octet-stream", null, "missing", streamable = true)
+        assertEquals("/files/7/thumb", mkv.thumbnail)
+        assertEquals(true, mkv.isVideo)
+        assertEquals("/files/7/thumb", file("a.mkv", "video/x-matroska", null, "ready", streamable = true).thumbnail)
+        assertNull(file("a.mkv", "video/x-matroska", null, "none", streamable = true).thumbnail)
+        assertEquals("/files/7/thumb", file("a.mp4", "video/mp4", "video", "missing", streamable = true).thumbnail)
+        // Audio: the cover, read by the server on the first GET.
+        val mp3 = file("a.mp3", "audio/mpeg", "audio", "missing", streamable = true)
+        assertEquals("/files/7/thumb", mp3.thumbnail)
+        assertEquals(false, mp3.isVideo)
+        // Image: the picture itself until the phone has drawn and stored its thumbnail.
+        assertEquals("/files/7/preview", file("a.jpg", "image/jpeg", "image", "missing").thumbnail)
+        assertEquals("/files/7/thumb", file("a.jpg", "image/jpeg", "image", "ready").thumbnail)
+        // PDF: only once the phone has stored page 1.
+        assertNull(file("a.pdf", "application/pdf", "pdf", "missing").thumbnail)
+        assertEquals("/files/7/thumb", file("a.pdf", "application/pdf", "pdf", "ready").thumbnail)
+        assertNull(file("a.zip", "application/zip", null, null).thumbnail)
     }
 }
