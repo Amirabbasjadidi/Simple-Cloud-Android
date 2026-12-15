@@ -88,14 +88,23 @@ class FetchModel(app: Application) : AndroidViewModel(app) {
             while (true) {
                 error = act { api ->
                     val list = api.fetchJobs()
-                    // Job errors are the server's English messages: shown in the UI language, like the web's T(j.error).
+                    // Job errors are the server's English messages: shown in the UI language, like the web's T(j.error):
+                    // the app's own strings first (FetchErrors), else the server's catalog, else as is.
                     val server = Account.session.value?.server?.toHttpUrl()
                     val lang = AppSettings.language(getApplication())
+                    val app = getApplication<Application>()
                     // A job that just finished added a file: the open folders reload, like after an upload.
                     val wasActive = jobs.orEmpty().filter { it.active }.map { it.id }
                     if (list.any { it.id in wasActive && !it.active }) FolderModel.changed.tryEmit(Unit)
-                    jobs = if (server == null) list
-                    else list.map { j -> j.error?.let { j.copy(error = ServerText.translate(server, it, lang)) } ?: j }
+                    jobs = list.map { j ->
+                        val e = j.error ?: return@map j
+                        val m = FetchErrors.match(e)
+                        j.copy(error = when {
+                            m != null -> if (m.arg == null) app.getString(m.res) else app.getString(m.res, m.arg)
+                            server != null -> ServerText.translate(server, e, lang)
+                            else -> e
+                        })
+                    }
                 }
                 if (error == null && jobs.orEmpty().none { it.active }) break
                 delay(if (error == null) 1000 else 5000)
@@ -174,6 +183,10 @@ fun FetchScreen(folderId: Long?, folderPath: String?, onBack: () -> Unit) {
                 )
             }
             item {
+                Text(stringResource(R.string.fetch_hosts_hint), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            item {
                 // «ذخیره در»: the chosen folder; tapping it opens the same folder list as move.
                 val label = stringResource(R.string.save_to)
                 val path = targetPath ?: stringResource(R.string.my_files)
@@ -184,7 +197,7 @@ fun FetchScreen(folderId: Long?, folderPath: String?, onBack: () -> Unit) {
             }
             item {
                 AppButton(primary = true, enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
-                    val list = urls.split(Regex("[\\s,]+")).map { it.trim() }.filter { it.isNotEmpty() } // like fetch.js
+                    val list = splitUrls(urls)
                     if (list.isEmpty()) { formError = enterUrl; return@AppButton }
                     busy = true
                     model.viewModelScope.launch {
@@ -213,6 +226,12 @@ fun FetchScreen(folderId: Long?, folderPath: String?, onBack: () -> Unit) {
         title = stringResource(R.string.save_to), confirm = stringResource(R.string.ok), initial = target, onDismiss = { picking = false },
     ) { d -> target = d.id; targetPath = d.id?.let { d.path }; null }
 }
+
+/**
+ * The URLs typed or pasted, one per line (or space / comma separated), like fetch.js. Sent exactly as
+ * written: a Mega link's "#key" must stay, the server needs it to decrypt.
+ */
+internal fun splitUrls(text: String): List<String> = text.split(Regex("[\\s,]+")).filter { it.isNotEmpty() }
 
 /** The web's `.queue-item`: URL (left-to-right), Download when done, Cancel / Remove, progress, status line. */
 @Composable
