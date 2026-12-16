@@ -57,6 +57,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.amirabbasjadidi.simplecloud.AppSettings
+import io.github.amirabbasjadidi.simplecloud.BuildConfig
 import io.github.amirabbasjadidi.simplecloud.R
 import io.github.amirabbasjadidi.simplecloud.api.ApiClient
 import io.github.amirabbasjadidi.simplecloud.api.ApiException
@@ -103,6 +104,7 @@ fun PairScreen() {
 
     var scanning by rememberSaveable { mutableStateOf(false) }
     val notPairingQr = stringResource(R.string.error_not_pairing_qr)
+    val otherAppsQr = stringResource(wrongAppText())
     if (scanning) {
         ScanScreen(
             onResult = { text ->
@@ -110,6 +112,8 @@ fun PairScreen() {
                 val link = Pairing.parseLink(text)
                 if (link == null) {
                     model.problem = Problem(Field.Other, notPairingQr)
+                } else if (link.admin != BuildConfig.ADMIN) { // the other app's QR: don't spend a request on it
+                    model.problem = Problem(Field.Other, otherAppsQr)
                 } else {
                     server = link.server
                     code = link.code
@@ -260,13 +264,17 @@ private suspend fun pair(context: Context, serverInput: String, codeInput: Strin
 
     try {
         val appVersion = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
-        val pairing = api.pair(code, Build.MODEL, appVersion)
+        val pairing = api.pair(code, Build.MODEL, appVersion, admin = BuildConfig.ADMIN)
         Account.save(context, Session(url.toString(), pairing.token, pairing.user.username))
         null
     } catch (e: ApiException) {
+        if (e.wrongApp) return@withContext Problem(Field.Other, context.getString(wrongAppText()))
         val text = ServerText.translate(url, e.message.orEmpty(), AppSettings.language(context))
         Problem(if (e.status == 400) Field.Code else Field.Other, text)
     } catch (_: IOException) {
         Problem(Field.Other, context.getString(R.string.network_error))
     }
 }
+
+/** A code made for the other app (normal vs admin): it stays valid there, so say where it belongs. */
+private fun wrongAppText() = if (BuildConfig.ADMIN) R.string.error_code_for_user_app else R.string.error_code_for_admin_app

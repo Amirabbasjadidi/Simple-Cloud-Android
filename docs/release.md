@@ -1,9 +1,14 @@
 # Releases
 
 Pushing a tag `v<major>.<minor>.<patch>` (for example `v1.0.0`) runs
-[.github/workflows/release.yml](../.github/workflows/release.yml). It runs the unit tests, builds a
-signed APK, checks the signature, and creates a GitHub Release with `simplecloud-1.0.0.apk` and
-`simplecloud-1.0.0.apk.sha256`.
+[.github/workflows/release.yml](../.github/workflows/release.yml). It runs the unit tests, builds both
+apps signed (each with its own key), checks the signatures (and that the keys differ), and creates
+one GitHub Release with:
+
+- `simplecloud-1.0.0.apk` + `.sha256`: the files app (flavor `user`);
+- `simplecloud-admin-1.0.0.apk` + `simplecloud-admin-1.0.0.apk.sha256`: the admin app (flavor `admin`).
+
+The server's "Get the latest from GitHub" buttons pick the right file for each app.
 
 - `versionName` is the tag without `v`: `1.0.0`.
 - `versionCode` is `major × 10000 + minor × 100 + patch`: `v1.4.2` → `10402`. Minor and patch must
@@ -66,6 +71,12 @@ gh secret set KEY_ALIAS -R Amirabbasjadidi/Simple-Cloud-Android
 gh secret set KEY_PASSWORD -R Amirabbasjadidi/Simple-Cloud-Android
 ```
 
+### 3. The admin app's key
+
+The admin app has its own keystore and four more secrets, set the same way: `ADMIN_KEYSTORE_BASE64`,
+`ADMIN_KEYSTORE_PASSWORD`, `ADMIN_KEY_ALIAS`, `ADMIN_KEY_PASSWORD`. Back it up just as carefully:
+without it the admin app can never be updated in place.
+
 ## Making a release
 
 ```powershell
@@ -84,10 +95,14 @@ Follow it under the repository's **Actions** tab. If a step fails (a missing sec
 password, a failing test), no release is created: fix it, delete the tag (`git push origin :v1.0.0`
 and `git tag -d v1.0.0`) and push it again.
 
-Then upload the APK to the server's admin page for the in-app updater.
+Then, on the server's admin page, press "Get the latest from GitHub" in the Android app card and in
+the Admin app card, so phones update from the server.
+
+Pull requests run [.github/workflows/ci.yml](../.github/workflows/ci.yml): both apps' unit tests and
+(unsigned) release builds.
 
 ## What the workflow does with the key
 
-The key is decoded into the runner's temporary folder and written into `keystore.properties`, used
+The keys are decoded into the runner's temporary folder and written into `keystore.properties`, used
 for that build only, and deleted at the end of the job. It is never printed and never committed
 (`*.jks` and `keystore.properties` are git-ignored). GitHub hides secret values in the logs.

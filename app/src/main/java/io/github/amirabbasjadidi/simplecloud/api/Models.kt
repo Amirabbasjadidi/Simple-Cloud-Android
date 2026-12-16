@@ -19,6 +19,7 @@ data class AppRelease(
     val downloadUrl: String,
     val notes: Map<String, String> = emptyMap(),
     val minVersionCode: Long? = null,
+    val uploadedAt: Double? = null,
 )
 
 @Serializable

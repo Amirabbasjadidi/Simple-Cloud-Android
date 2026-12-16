@@ -24,6 +24,8 @@
     <string name="error_api_version">This version of the app doesn\'t work with this server.</string>
     <string name="error_code_length">The code has 10 characters, like ABCDE-FGHJK.</string>
     <string name="error_not_pairing_qr">This QR code is not for pairing Simple Cloud.</string>
+    <string name="error_code_for_admin_app">This code is for the admin app, and it still works there. For this app, open Settings → Devices → Add device on the website.</string>
+    <string name="error_code_for_user_app">This code is for the Simple Cloud app, not the admin app, and it still works there. For this app, open Settings → Devices → Add admin app on the website.</string>
     <string name="network_error">Network error</string>
     <string name="device_signed_out">This device was signed out. Pair it again.</string>
     <string name="account_disabled">This account is disabled. Contact the administrator.</string>

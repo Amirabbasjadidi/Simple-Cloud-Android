@@ -11,17 +11,25 @@ object Pairing {
     private const val CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
     const val CODE_LENGTH = 10
 
-    /** The website's QR code: simplecloud://pair?server=<url-encoded base URL>&code=<code>. */
-    data class Link(val server: String, val code: String)
+    /**
+     * The website's QR code: simplecloud://pair?server=<url-encoded base URL>&code=<code>, or
+     * simplecloud-admin://… for the admin app ([admin], docs/api.md §9).
+     */
+    data class Link(val server: String, val code: String, val admin: Boolean = false)
 
     fun parseLink(text: String): Link? {
         val uri = runCatching { URI(text.trim()) }.getOrNull() ?: return null
-        if (!uri.scheme.equals("simplecloud", ignoreCase = true) || uri.host != "pair") return null
+        val admin = when (uri.scheme?.lowercase(Locale.ROOT)) {
+            "simplecloud" -> false
+            "simplecloud-admin" -> true
+            else -> return null
+        }
+        if (uri.host != "pair") return null
         val params = uri.rawQuery.orEmpty().split('&').mapNotNull { part ->
             val (k, v) = part.split('=', limit = 2).takeIf { it.size == 2 } ?: return@mapNotNull null
             k to URLDecoder.decode(v, "UTF-8")
         }.toMap()
-        return Link(params["server"] ?: return null, params["code"] ?: return null)
+        return Link(params["server"] ?: return null, params["code"] ?: return null, admin)
     }
 
     /**
