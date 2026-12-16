@@ -7,8 +7,8 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-// Release signing comes from keystore.properties (git-ignored, see README). Without it the release
-// build is simply unsigned.
+// Release signing comes from keystore.properties (git-ignored, see README): storeFile/… for the normal
+// app, admin.storeFile/… for the admin app (its own key). Without them that release build is unsigned.
 val keystoreProps = rootProject.file("keystore.properties").takeIf { it.exists() }
     ?.let { file -> Properties().apply { file.inputStream().use(::load) } }
 
@@ -23,8 +23,8 @@ android {
         minSdk = 26
         targetSdk = 37
         // The release workflow passes both from the git tag (v1.4.2 → 1.4.2 / 10402); local builds use these.
-        versionCode = providers.gradleProperty("versionCode").orNull?.toInt() ?: 10323
-        versionName = providers.gradleProperty("versionName").orNull ?: "1.3.23"
+        versionCode = providers.gradleProperty("versionCode").orNull?.toInt() ?: 10324
+        versionName = providers.gradleProperty("versionName").orNull ?: "1.3.24"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -36,6 +36,29 @@ android {
                 keyAlias = keystoreProps.getProperty("keyAlias")
                 keyPassword = keystoreProps.getProperty("keyPassword")
             }
+            if (keystoreProps.getProperty("admin.storeFile") != null) {
+                create("adminRelease") {
+                    storeFile = rootProject.file(keystoreProps.getProperty("admin.storeFile"))
+                    storePassword = keystoreProps.getProperty("admin.storePassword")
+                    keyAlias = keystoreProps.getProperty("admin.keyAlias")
+                    keyPassword = keystoreProps.getProperty("admin.keyPassword")
+                }
+            }
+        }
+    }
+
+    // Two apps from one code base (server docs/api.md §9). Shared code lives in src/main; the admin app's
+    // own screens in src/admin. The release key is per flavor (a build type's key would win over it).
+    flavorDimensions += "app"
+    productFlavors {
+        create("user") {
+            dimension = "app"
+            buildConfigField("boolean", "ADMIN", "false")
+        }
+        create("admin") {
+            dimension = "app"
+            applicationId = "io.github.amirabbasjadidi.simplecloud.admin"
+            buildConfigField("boolean", "ADMIN", "true")
         }
     }
 
@@ -44,9 +67,10 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.findByName("release")
         }
     }
+    productFlavors.getByName("user").signingConfig = signingConfigs.findByName("release")
+    productFlavors.getByName("admin").signingConfig = signingConfigs.findByName("adminRelease")
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -55,6 +79,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

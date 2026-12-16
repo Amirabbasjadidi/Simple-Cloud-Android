@@ -25,6 +25,8 @@
     <string name="error_api_version">این نسخهٔ برنامه با این سرور سازگار نیست.</string> <!-- app-only -->
     <string name="error_code_length">کد ۱۰ نویسه دارد، مثل ABCDE-FGHJK.</string> <!-- app-only -->
     <string name="error_not_pairing_qr">این کد QR برای اتصال سیمپل کلاد نیست.</string> <!-- app-only -->
+    <string name="error_code_for_admin_app">این کد برای اپ مدیریت است و هنوز در آن کار می‌کند. برای این برنامه در وب‌سایت به تنظیمات ← دستگاه‌ها ← افزودن دستگاه بروید.</string> <!-- app-only, web terms -->
+    <string name="error_code_for_user_app">این کد برای اپ Simple Cloud است، نه اپ مدیریت، و هنوز در آن کار می‌کند. برای این اپ در وب‌سایت به تنظیمات ← دستگاه‌ها ← افزودن اپ مدیریت بروید.</string> <!-- app-only, web terms -->
     <string name="network_error">خطای شبکه</string>
     <string name="device_signed_out">این دستگاه از حساب خارج شده است. دوباره آن را متصل کنید.</string>
     <string name="account_disabled">این حساب غیرفعال شده است. با مدیر تماس بگیرید.</string>

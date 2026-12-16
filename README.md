@@ -116,6 +116,22 @@ After that, the app updates itself from your server: **Settings → Update**.
 To unpair, sign the device out on the website (**Settings → Devices**). **Disconnect** in the app only
 makes the phone forget the server.
 
+## 🛡️ Simple Cloud Admin (separate app, admins only)
+
+A second app, **Simple Cloud Admin**, built from this same code (a Gradle product flavor), with its own
+package, signing key, name and icon. It manages the server from a phone and shows no files:
+users (create, disable, admin role, quota, URL-download limit, network drive, reset password or 2FA,
+delete with file transfer), server settings, the activity log, system/storage and database backups,
+and the files app's APK on the server.
+
+- **Install:** on the website's admin page press **Get the latest from GitHub** in the *Admin app* card,
+  then download it from that card on the phone (or take `simplecloud-admin-<version>.apk` from the
+  GitHub release).
+- **Pair:** website → **Settings → Devices → Add admin app** (asks for your password again), then scan
+  the `simplecloud-admin://` QR code in the admin app. A normal device code does not work in it (nor an
+  admin code in the files app); the app says so and the code stays valid for the right app.
+- It updates itself from the server (**Settings → Update**), like the files app.
+
 ## 🛠 Build from source
 
 You need JDK 17+ and the Android SDK with **Platform 37.2** and **Build-Tools 37** (Android Studio
@@ -124,8 +140,9 @@ installs them, or `sdkmanager "platforms;android-37.2" "build-tools;37.0.0"`).
 ```bash
 git clone https://github.com/Amirabbasjadidi/Simple-Cloud-Android.git
 cd Simple-Cloud-Android
-./gradlew assembleDebug        # app/build/outputs/apk/debug/app-debug.apk
-./gradlew testDebugUnitTest    # unit tests
+./gradlew assembleUserDebug     # the files app: app/build/outputs/apk/user/debug/app-user-debug.apk
+./gradlew assembleAdminDebug    # the admin app: app/build/outputs/apk/admin/debug/app-admin-debug.apk
+./gradlew testUserDebugUnitTest testAdminDebugUnitTest    # unit tests
 ```
 
 Android Studio writes `local.properties` with your SDK path; on the command line create it yourself,
@@ -183,16 +200,21 @@ Release APKs are signed with your own key. The key and its passwords never go in
    ```
    keytool -genkeypair -v -keystore simplecloud-release.jks -alias simplecloud -keyalg RSA -keysize 4096 -validity 10000
    ```
-2. Create `keystore.properties` in the project root:
+2. Create `keystore.properties` in the project root (the `admin.` lines: the admin app's own key):
    ```
    storeFile=simplecloud-release.jks
    storePassword=…
    keyAlias=simplecloud
    keyPassword=…
+   admin.storeFile=simplecloud-admin.jks
+   admin.storePassword=…
+   admin.keyAlias=simplecloud-admin
+   admin.keyPassword=…
    ```
-3. `./gradlew assembleRelease` → `app/build/outputs/apk/release/app-release.apk`.
+3. `./gradlew assembleRelease` → `app/build/outputs/apk/user/release/app-user-release.apk` and
+   `app/build/outputs/apk/admin/release/app-admin-release.apk`.
 
-Without `keystore.properties` the release build is unsigned (and can't be installed).
+Without a key in `keystore.properties` that app's release build is unsigned (and can't be installed).
 
 Published releases are built by GitHub Actions from a `v<major>.<minor>.<patch>` tag
 (`versionCode` = major × 10000 + minor × 100 + patch): see [docs/release.md](docs/release.md).

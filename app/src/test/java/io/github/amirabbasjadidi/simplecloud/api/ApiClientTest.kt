@@ -50,7 +50,7 @@ class ApiClientTest {
         respond(200, """{"version_name": "1.2.3", "version_code": 10203, "size": 27706509, "sha256": "5da8",
             "download_url": "/app/android.apk", "notes": {"fa": "", "en": "Fixes"}, "min_version_code": null,
             "uploaded_at": 1795000000.0}""") // apps.py
-        assertEquals(AppRelease("1.2.3", 10203, 27706509, "5da8", "/app/android.apk", mapOf("fa" to "", "en" to "Fixes"), null),
+        assertEquals(AppRelease("1.2.3", 10203, 27706509, "5da8", "/app/android.apk", mapOf("fa" to "", "en" to "Fixes"), null, 1795000000.0),
             api.appRelease())
         assertEquals("/api/app/android", request().url.encodedPath)
         respond(404, """{"success": false, "error": "No Android app has been uploaded yet."}""")
@@ -95,6 +95,52 @@ class ApiClientTest {
         assertEquals(400, e.status)
         assertEquals("This pairing code is invalid or has expired.", e.message)
         assertFalse(e.deviceRevoked)
+    }
+
+    // ---- admin app (docs/api.md §9, test_admin_app.py)
+
+    @Test fun adminPairingSendsAdminTrue() {
+        respond(200, """{"success": true, "token": "t", "api": 1, "device": {"id": 9, "name": "Pixel 8", "admin": true},
+             "user": {"username": "boss", "is_admin": true}}""")
+        ApiClient(server.url("/")).pair("ABCDEFGHJK", "Pixel 8", "1.3.24", admin = true)
+        assertEquals(
+            """{"code":"ABCDEFGHJK","name":"Pixel 8","platform":"android","app_version":"1.3.24","admin":true}""",
+            request().body!!.utf8(),
+        )
+    }
+
+    @Test fun wrongAppCode() {
+        respond(400, """{"success": false, "wrong_app": true, "error": "This code is for the admin app."}""")
+        val e = assertThrows<ApiException> { ApiClient(server.url("/")).pair("x", "Pixel 8", "1.3.24") }
+        assertTrue(e.wrongApp)
+        assertEquals("This code is for the admin app.", e.message)
+        respond(400, """{"success": false, "error": "This pairing code is invalid or has expired."}""")
+        assertFalse(assertThrows<ApiException> { ApiClient(server.url("/")).pair("x", "Pixel 8", "1.3.24") }.wrongApp)
+    }
+
+    @Test fun noLongerAnAdmin() {
+        respond(403, """{"success": false, "error": "This account is no longer an admin.", "not_admin": true}""")
+        val e = assertThrows<ApiException> { api.me() }
+        assertTrue(e.notAdmin)
+        assertFalse(e.accountDisabled)
+    }
+
+    @Test fun adminAppReleaseNeedsTheAdminPath() {
+        respond(200, """{"version_name": "1.3.24", "version_code": 10400, "size": 5, "sha256": "ab",
+            "download_url": "/api/admin/app/admin.apk", "uploaded_at": 1795000000.0}""")
+        assertEquals("/api/admin/app/admin.apk", api.appRelease(admin = true)!!.downloadUrl)
+        val req = request()
+        assertEquals("/api/admin/app/admin", req.url.encodedPath)
+        assertEquals("Bearer tok-123", req.headers["Authorization"])
+        respond(404, """{"success": false, "error": "The admin app has not been downloaded yet."}""")
+        assertNull(api.appRelease(admin = true))
+    }
+
+    @Test fun downgradeDetailsAreKept() {
+        respond(409, """{"success": false, "downgrade": true, "current": "1.3.0", "uploaded": "1.2.0",
+            "error": "This APK is older than the current one."}""")
+        val e = assertThrows<ApiException> { api.me() }
+        assertEquals("1.2.0", e.data!!["uploaded"].toString().trim('"'))
     }
 
     @Test fun translations() {

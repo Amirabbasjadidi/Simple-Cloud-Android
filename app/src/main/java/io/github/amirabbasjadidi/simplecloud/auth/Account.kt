@@ -36,6 +36,9 @@ object Account {
     /** 403 account_disabled: the admin disabled the account. The token stays; it works again once re-enabled. */
     val disabled = MutableStateFlow(false)
 
+    /** 403 not_admin (admin app only): the account lost the admin role. The token stays; offer to disconnect. */
+    val notAdmin = MutableStateFlow(false)
+
     /** Set when the website signed this device out (401 device_revoked); the pairing screen says so. */
     val signedOutByServer = MutableStateFlow(false)
 
@@ -61,6 +64,7 @@ object Account {
         }
         signedOutByServer.value = false
         disabled.value = false
+        notAdmin.value = false
         _session.value = session
     }
 
@@ -68,6 +72,7 @@ object Account {
     fun clear(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit(commit = true) { clear() }
         disabled.value = false
+        notAdmin.value = false
         _session.value = null
     }
 
@@ -76,6 +81,7 @@ object Account {
         when {
             e.deviceRevoked -> { clear(context); signedOutByServer.value = true }
             e.accountDisabled -> disabled.value = true
+            e.notAdmin -> notAdmin.value = true
         }
     }
 
@@ -99,6 +105,7 @@ object Account {
         try {
             call(context) { it.me() }
             disabled.value = false
+            notAdmin.value = false
         } catch (_: ApiException) { // handled
         } catch (_: IOException) {
         } catch (_: IllegalStateException) { // signed out meanwhile

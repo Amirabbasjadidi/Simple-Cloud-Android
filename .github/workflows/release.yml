@@ -1,6 +1,8 @@
-# Builds a signed APK for every tag v<major>.<minor>.<patch> and attaches it to a GitHub Release.
-# Secrets (Settings → Secrets and variables → Actions): KEYSTORE_BASE64, KEYSTORE_PASSWORD,
-# KEY_ALIAS, KEY_PASSWORD. See docs/release.md.
+# Builds both apps for every tag v<major>.<minor>.<patch> and attaches them to one GitHub Release:
+# simplecloud-<version>.apk (the files app) and simplecloud-admin-<version>.apk (the admin app), each
+# with a .sha256. Each app has its own key. Secrets (Settings → Secrets and variables → Actions):
+# KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD and ADMIN_KEYSTORE_BASE64,
+# ADMIN_KEYSTORE_PASSWORD, ADMIN_KEY_ALIAS, ADMIN_KEY_PASSWORD. See docs/release.md.
 name: Release
 
 on:
@@ -41,43 +43,67 @@ jobs:
           echo "name=$name" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
 
-      - name: Signing key (runner only, never committed or printed)
+      - name: Signing keys (runner only, never committed or printed)
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          ADMIN_KEYSTORE_BASE64: ${{ secrets.ADMIN_KEYSTORE_BASE64 }}
+          ADMIN_KEYSTORE_PASSWORD: ${{ secrets.ADMIN_KEYSTORE_PASSWORD }}
+          ADMIN_KEY_ALIAS: ${{ secrets.ADMIN_KEY_ALIAS }}
+          ADMIN_KEY_PASSWORD: ${{ secrets.ADMIN_KEY_PASSWORD }}
         run: |
-          for v in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+          for v in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD \
+                   ADMIN_KEYSTORE_BASE64 ADMIN_KEYSTORE_PASSWORD ADMIN_KEY_ALIAS ADMIN_KEY_PASSWORD; do
             [ -n "${!v}" ] || { echo "::error::Secret $v is missing"; exit 1; }
           done
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          echo "$ADMIN_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/admin.jks"
+          esc() { printf '%s' "${1//\\/\\\\}"; } # a backslash is an escape character in a properties file
           {
             echo "storeFile=$RUNNER_TEMP/release.jks"
-            echo "storePassword=$KEYSTORE_PASSWORD"
-            echo "keyAlias=$KEY_ALIAS"
-            echo "keyPassword=$KEY_PASSWORD"
+            echo "storePassword=$(esc "$KEYSTORE_PASSWORD")"
+            echo "keyAlias=$(esc "$KEY_ALIAS")"
+            echo "keyPassword=$(esc "$KEY_PASSWORD")"
+            echo "admin.storeFile=$RUNNER_TEMP/admin.jks"
+            echo "admin.storePassword=$(esc "$ADMIN_KEYSTORE_PASSWORD")"
+            echo "admin.keyAlias=$(esc "$ADMIN_KEY_ALIAS")"
+            echo "admin.keyPassword=$(esc "$ADMIN_KEY_PASSWORD")"
           } > keystore.properties
 
       - name: Test and build
-        run: ./gradlew testDebugUnitTest assembleRelease -PversionName=${{ steps.version.outputs.name }} -PversionCode=${{ steps.version.outputs.code }}
+        run: ./gradlew testUserDebugUnitTest testAdminDebugUnitTest assembleRelease -PversionName=${{ steps.version.outputs.name }} -PversionCode=${{ steps.version.outputs.code }}
 
-      - name: Check the signature and name the files
+      - name: Check the signatures and name the files
         id: apk
         run: |
-          apk=app/build/outputs/apk/release/app-release.apk
-          [ -f "$apk" ] || { echo "::error::No signed APK (the signing config was not applied)"; exit 1; }
-          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "$apk"
-          out="simplecloud-${{ steps.version.outputs.name }}.apk"
-          mv "$apk" "$out"
-          sha256sum "$out" > "$out.sha256"
-          echo "file=$out" >> "$GITHUB_OUTPUT"
+          version="${{ steps.version.outputs.name }}"
+          signer="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          cert() { "$signer" verify --print-certs "$1" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}'; }
+          user=app/build/outputs/apk/user/release/app-user-release.apk
+          admin=app/build/outputs/apk/admin/release/app-admin-release.apk
+          for apk in "$user" "$admin"; do
+            [ -f "$apk" ] || { echo "::error::No signed $apk (the signing config was not applied)"; exit 1; }
+            "$signer" verify --print-certs "$apk"
+          done
+          # Each app has its own key: the admin app must never be signed with the files app's key.
+          [ "$(cert "$user")" != "$(cert "$admin")" ] || { echo "::error::Both APKs have the same signing key"; exit 1; }
+          mv "$user" "simplecloud-$version.apk"
+          mv "$admin" "simplecloud-admin-$version.apk"
+          for f in "simplecloud-$version.apk" "simplecloud-admin-$version.apk"; do sha256sum "$f" > "$f.sha256"; done
+          echo "user=simplecloud-$version.apk" >> "$GITHUB_OUTPUT"
+          echo "admin=simplecloud-admin-$version.apk" >> "$GITHUB_OUTPUT"
 
       - name: GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" "${{ steps.apk.outputs.file }}" "${{ steps.apk.outputs.file }}.sha256" --title "$GITHUB_REF_NAME" --generate-notes
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            "${{ steps.apk.outputs.user }}" "${{ steps.apk.outputs.user }}.sha256" \
+            "${{ steps.apk.outputs.admin }}" "${{ steps.apk.outputs.admin }}.sha256" \
+            --title "$GITHUB_REF_NAME" --generate-notes
 
-      - name: Remove the key
+      - name: Remove the keys
         if: always()
-        run: rm -f "$RUNNER_TEMP/release.jks" keystore.properties
+        run: rm -f "$RUNNER_TEMP/release.jks" "$RUNNER_TEMP/admin.jks" keystore.properties

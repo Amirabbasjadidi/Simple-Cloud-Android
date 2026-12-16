@@ -673,7 +673,7 @@ internal fun sizeText(bytes: Long): String {
 
 /** The web shows toLocaleString(): in Persian that is the Persian calendar with Persian digits (ICU's default for fa). */
 @Composable
-private fun formatDate(createdAt: String): String =
+internal fun formatDate(createdAt: String): String =
     parseUtc(createdAt)?.let { dateFormat().format(Date.from(it)) } ?: createdAt
 
 /** A Unix-seconds time (expires_at…) the same way. */

@@ -62,8 +62,12 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
+/**
+ * This app's settings. The admin app passes no [onOpenBackup] (no backup, no storage figures: its token
+ * can't read them) and puts its own rows in [extra] instead.
+ */
 @Composable
-fun SettingsScreen(bottomBar: @Composable () -> Unit, onOpenBackup: () -> Unit) {
+fun SettingsScreen(bottomBar: @Composable () -> Unit, onOpenBackup: (() -> Unit)? = null, extra: @Composable () -> Unit = {}) {
     val activity = LocalActivity.current ?: return
     val language = AppSettings.language(activity)
     val theme = AppSettings.theme(activity)
@@ -76,7 +80,7 @@ fun SettingsScreen(bottomBar: @Composable () -> Unit, onOpenBackup: () -> Unit) 
             session?.let { s ->
                 Value(stringResource(R.string.server), s.server.removeSuffix("/"), ltr = true)
                 Value(stringResource(R.string.username), s.username, ltr = true)
-                StorageUsage()
+                if (onOpenBackup != null) StorageUsage()
                 TextButton(
                     onClick = { confirmSignOut = true },
                     modifier = Modifier.padding(horizontal = Dimens.space2).heightIn(min = Dimens.tap),
@@ -86,21 +90,12 @@ fun SettingsScreen(bottomBar: @Composable () -> Unit, onOpenBackup: () -> Unit) 
                 HorizontalDivider(Modifier.padding(vertical = Dimens.space2))
             }
             // Automatic backup: its own screen.
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = Dimens.tap)
-                    .clickable(onClickLabel = stringResource(R.string.open), onClick = onOpenBackup)
-                    .padding(horizontal = Dimens.space4, vertical = Dimens.space3),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(painterResource(R.drawable.ic_cloud), null, tint = MaterialTheme.colorScheme.primary)
-                Column(Modifier.weight(1f).padding(horizontal = Dimens.space3)) {
-                    Text(stringResource(R.string.backup), style = MaterialTheme.typography.bodyLarge)
-                    Text(stringResource(if (BackupSettings.enabled(activity)) R.string.backup_on else R.string.backup_off),
-                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Icon(painterResource(R.drawable.ic_chevron), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (onOpenBackup != null) {
+                LinkRow(R.drawable.ic_cloud, stringResource(R.string.backup),
+                    stringResource(if (BackupSettings.enabled(activity)) R.string.backup_on else R.string.backup_off), onOpenBackup)
+                HorizontalDivider(Modifier.padding(vertical = Dimens.space2))
             }
-            HorizontalDivider(Modifier.padding(vertical = Dimens.space2))
+            extra()
             if (session != null) {
                 UpdateSection(heading = { Heading(it) }, value = { label, v -> Value(label, v, ltr = true) })
                 HorizontalDivider(Modifier.padding(vertical = Dimens.space2))
@@ -147,6 +142,24 @@ fun SettingsScreen(bottomBar: @Composable () -> Unit, onOpenBackup: () -> Unit) 
                 TextButton(onClick = { confirmSignOut = false }, enabled = !signingOut) { Text(stringResource(R.string.cancel)) }
             },
         )
+    }
+}
+
+/** A row that opens another screen: icon, title, one line of status, chevron. */
+@Composable
+fun LinkRow(icon: Int, title: String, subtitle: String?, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = Dimens.tap)
+            .clickable(onClickLabel = stringResource(R.string.open), onClick = onClick)
+            .padding(horizontal = Dimens.space4, vertical = Dimens.space3),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(icon), null, tint = MaterialTheme.colorScheme.primary)
+        Column(Modifier.weight(1f).padding(horizontal = Dimens.space3)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+        Icon(painterResource(R.drawable.ic_chevron), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

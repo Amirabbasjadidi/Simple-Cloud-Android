@@ -17,6 +17,16 @@ class PairingTest {
         )
     }
 
+    @Test fun parsesTheAdminAppsQrLink() {
+        // docs/api.md §9: its own scheme, same rules
+        assertEquals(
+            Pairing.Link("http://cloud.lan", "ABCDEFGHJK", admin = true),
+            Pairing.parseLink("simplecloud-admin://pair?server=http%3A%2F%2Fcloud.lan&code=ABCDEFGHJK"),
+        )
+        assertEquals(false, Pairing.parseLink("simplecloud://pair?server=x&code=y")!!.admin)
+        assertNull(Pairing.parseLink("simplecloud-other://pair?server=x&code=y"))
+    }
+
     @Test fun rejectsOtherQrCodes() {
         assertNull(Pairing.parseLink("https://example.com/?server=x&code=y"))
         assertNull(Pairing.parseLink("simplecloud://share?server=x&code=y"))

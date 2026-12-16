@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Simple Cloud Admin</string>
+    <string name="pair_title">Connect the admin app</string>
+    <string name="pair_intro">On the website, open Settings → Devices → Add admin app.</string>
+    <string name="scan_prompt">Point the camera at the QR code on the "Add admin app" page</string>
+    <string name="admin_nav_activity">Activity</string>
+    <string name="admin_nav_system">System</string>
+    <string name="admin_server_settings">Server settings</string>
+    <string name="admin_apps">Android apps</string>
+    <string name="admin_not_admin_hint">Until this account is an admin again, this app can’t do anything. You can sign this phone out.</string>
+    <string name="admin_password_once">This password is shown only once. Give it to the user.</string>
+    <string name="admin_user_created">User created.</string>
+    <string name="admin_copy">Copy</string>
+    <string name="admin_copied">Copied</string>
+    <string name="admin_choose_apk">Choose an APK file and upload</string>
+    <string name="admin_this_app_update">This app’s own update is under “Update” in Settings.</string>
+    <string name="update_no_apk">The admin app isn\u2019t on the server yet. On the website\u2019s admin page, press “Get the latest from GitHub” in the Admin app card.</string>
+    <string name="update_required_text">This version of the admin app no longer works with your server. To continue, install version %1$s. This phone stays paired.</string>
+    <string name="update_permission_text">To install the update, Android must allow Simple Cloud Admin to install apps. On the next page, turn on “Allow from this source”, then come back.</string>
+    <string name="update_notify_title">Simple Cloud Admin %1$s is available</string>
+</resources>

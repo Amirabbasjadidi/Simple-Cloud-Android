@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The admin app's own words (Persian). Most admin text comes from the server's catalog, see Catalog.kt;
+     these override the shared pairing texts or are app-only. -->
+<resources>
+    <string name="app_name">مدیریت سیمپل کلاد</string>
+    <string name="pair_title">اتصال اپ مدیریت</string> <!-- app-only -->
+    <string name="pair_intro">در وب‌سایت به تنظیمات ← دستگاه‌ها ← افزودن اپ مدیریت بروید.</string> <!-- app-only, web terms -->
+    <string name="scan_prompt">کد QR صفحهٔ «افزودن اپ مدیریت» را در کادر قرار دهید</string> <!-- app-only -->
+    <string name="admin_nav_activity">فعالیت</string> <!-- app-only -->
+    <string name="admin_nav_system">سیستم</string> <!-- app-only -->
+    <string name="admin_server_settings">تنظیمات سرور</string> <!-- app-only -->
+    <string name="admin_apps">برنامه‌های اندروید</string> <!-- app-only -->
+    <string name="admin_not_admin_hint">تا وقتی این حساب دوباره مدیر نشود، این اپ کاری نمی‌تواند بکند. می‌توانید این گوشی را از حساب خارج کنید.</string> <!-- app-only -->
+    <string name="admin_password_once">این گذرواژه فقط همین یک بار نشان داده می‌شود. آن را به کاربر بدهید.</string> <!-- app-only -->
+    <string name="admin_user_created">کاربر ساخته شد.</string> <!-- app-only -->
+    <string name="admin_copy">کپی</string> <!-- app-only -->
+    <string name="admin_copied">کپی شد</string> <!-- app-only -->
+    <string name="admin_choose_apk">انتخاب فایل APK و بارگذاری</string> <!-- app-only -->
+    <string name="admin_this_app_update">به‌روزرسانی همین اپ در بخش «به‌روزرسانی» تنظیمات است.</string> <!-- app-only -->
+    <!-- the shared updater's words, about this app -->
+    <string name="update_no_apk">اپ مدیریت هنوز روی سرور نیست. در صفحهٔ مدیریت وب‌سایت، در کارت «اپ مدیریت» دکمهٔ «دریافت آخرین نسخه از GitHub» را بزنید.</string> <!-- app-only, web terms -->
+    <string name="update_required_text">این نسخهٔ اپ مدیریت دیگر با سرور شما کار نمی‌کند. برای ادامه، نسخهٔ \u2068%1$s\u2069 را نصب کنید. اتصال این گوشی می‌ماند.</string> <!-- app-only -->
+    <string name="update_permission_text">برای نصب به‌روزرسانی، اندروید باید به اپ مدیریت سیمپل کلاد اجازهٔ نصب برنامه بدهد. در صفحهٔ بعد «اجازه از این منبع» را روشن کنید و برگردید.</string> <!-- app-only -->
+    <string name="update_notify_title">نسخهٔ \u2068%1$s\u2069 اپ مدیریت آماده است</string> <!-- app-only -->
+</resources>

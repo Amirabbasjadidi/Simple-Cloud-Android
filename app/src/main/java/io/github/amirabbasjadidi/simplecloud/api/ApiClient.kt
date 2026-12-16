@@ -35,6 +35,12 @@ class ApiException(
     val accountDisabled: Boolean = false,
     /** 409 on a chunk: the server already has this many bytes; continue from here. */
     val received: Long? = null,
+    /** 400 on pairing: the code is for the other app (normal vs admin); it stays valid there. */
+    val wrongApp: Boolean = false,
+    /** 403 to the admin app: the account is no longer an admin. Show it and offer to disconnect. */
+    val notAdmin: Boolean = false,
+    /** The whole error body, for fields only one endpoint sends (e.g. 409 `downgrade`). */
+    val data: JsonObject? = null,
 ) : Exception(message)
 
 /**
@@ -44,21 +50,26 @@ class ApiException(
  */
 class ApiClient(
     private val baseUrl: HttpUrl,
-    private val token: String? = null,
-    private val http: OkHttpClient = defaultHttp,
+    @PublishedApi internal val token: String? = null,
+    @PublishedApi internal val http: OkHttpClient = defaultHttp,
 ) {
     // ---- pairing (no token)
 
     fun version(): VersionInfo = get("api/version")
 
-    fun pair(code: String, deviceName: String, appVersion: String): Pairing =
+    /** [admin]: the admin app redeems an admin code (docs/api.md §9); the normal app sends no "admin" field. */
+    fun pair(code: String, deviceName: String, appVersion: String, admin: Boolean = false): Pairing =
         post("api/devices/pair", buildJsonObject {
             put("code", code); put("name", deviceName); put("platform", "android"); put("app_version", appVersion)
+            if (admin) put("admin", true)
         })
 
-    /** The app on the server (no auth needed; sent with the token when there is one); null when none was uploaded. */
-    fun appRelease(): AppRelease? = try {
-        get("api/app/android")
+    /**
+     * The app on the server; null when none was uploaded. The normal app's needs no auth (sent with the
+     * token when there is one); the admin app's own ([admin]) needs the admin token (docs/api.md §9).
+     */
+    fun appRelease(admin: Boolean = false): AppRelease? = try {
+        get(if (admin) "api/admin/app/admin" else "api/app/android")
     } catch (e: ApiException) {
         if (e.status == 404) null else throw e
     }
@@ -217,14 +228,19 @@ class ApiClient(
 
     // ---- plumbing
 
-    private fun url(path: String, query: HttpUrl.Builder.() -> Unit = {}): HttpUrl =
+    // internal: the admin app's calls (src/admin) are extensions built on these.
+    @PublishedApi internal fun url(path: String, query: HttpUrl.Builder.() -> Unit = {}): HttpUrl =
         baseUrl.newBuilder().addPathSegments(path).apply(query).build()
 
-    private inline fun <reified T> get(path: String, noinline query: HttpUrl.Builder.() -> Unit = {}): T =
+    internal inline fun <reified T> get(path: String, noinline query: HttpUrl.Builder.() -> Unit = {}): T =
         call(Request.Builder().url(url(path, query)).get())
 
-    private inline fun <reified T> post(path: String, body: JsonObject): T =
+    internal inline fun <reified T> post(path: String, body: JsonObject): T =
         call(Request.Builder().url(url(path)).post(body.toString().toRequestBody(JSON)))
+
+    /** Any method with a JSON body (PATCH, DELETE with a body…), decoding the answer. */
+    internal inline fun <reified T> send(method: String, path: String, body: JsonObject): T =
+        call(Request.Builder().url(url(path)).method(method, body.toString().toRequestBody(JSON)))
 
     private fun delete(path: String) {
         call<JsonObject>(Request.Builder().url(url(path)).delete())
@@ -234,7 +250,7 @@ class ApiClient(
         call<JsonObject>(Request.Builder().url(url(path)).patch(body.toString().toRequestBody(JSON)))
     }
 
-    private inline fun <reified T> call(request: Request.Builder): T {
+    internal inline fun <reified T> call(request: Request.Builder): T {
         if (token != null) request.header("Authorization", "Bearer $token")
         http.newCall(request.build()).execute().use { response ->
             val text = response.body.string()
@@ -243,7 +259,7 @@ class ApiClient(
         }
     }
 
-    private fun error(response: Response, text: String): ApiException {
+    @PublishedApi internal fun error(response: Response, text: String): ApiException {
         // Some errors (e.g. a plain 404 on a download URL) are HTML, not JSON.
         val obj = runCatching { json.parseToJsonElement(text).jsonObject }.getOrNull()
         fun field(name: String) = obj?.get(name)?.jsonPrimitive
@@ -253,6 +269,9 @@ class ApiClient(
             deviceRevoked = field("device_revoked")?.booleanOrNull == true,
             accountDisabled = field("account_disabled")?.booleanOrNull == true,
             received = field("received")?.longOrNull,
+            wrongApp = field("wrong_app")?.booleanOrNull == true,
+            notAdmin = field("not_admin")?.booleanOrNull == true,
+            data = obj,
         )
     }
 
@@ -264,9 +283,10 @@ class ApiClient(
         @OptIn(ExperimentalSerializationApi::class)
         internal val json = Json {
             ignoreUnknownKeys = true // the server may add fields
+            coerceInputValues = true // a null where a default exists (e.g. the admin APK's "notes") takes the default
             namingStrategy = JsonNamingStrategy.SnakeCase
         }
-        private val JSON = "application/json".toMediaType()
+        @PublishedApi internal val JSON = "application/json".toMediaType()
         private val OCTET_STREAM = "application/octet-stream".toMediaType()
         private val JPEG = "image/jpeg".toMediaType()
 

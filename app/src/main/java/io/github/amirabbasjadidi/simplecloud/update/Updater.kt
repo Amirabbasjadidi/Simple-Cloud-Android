@@ -23,6 +23,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import io.github.amirabbasjadidi.simplecloud.AppSettings
+import io.github.amirabbasjadidi.simplecloud.BuildConfig
 import io.github.amirabbasjadidi.simplecloud.R
 import io.github.amirabbasjadidi.simplecloud.api.ApiClient
 import io.github.amirabbasjadidi.simplecloud.api.AppRelease
@@ -99,7 +100,7 @@ object Updater {
 
     /** Asks the server; throws on a network or server error. Posts the notification for a version not seen before. */
     suspend fun check(context: Context) = withContext(Dispatchers.IO) {
-        val r = Account.call(context) { it.appRelease() }
+        val r = Account.call(context) { it.appRelease(BuildConfig.ADMIN) } // each app updates to its own APK
         _release.value = r
         prefs(context).edit {
             if (r == null) remove("release") else putString("release", ApiClient.json.encodeToString(AppRelease.serializer(), r))
