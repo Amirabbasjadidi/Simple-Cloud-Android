@@ -112,6 +112,7 @@ fun UsersScreen(bottomBar: @Composable () -> Unit, onOpen: (Long) -> Unit) {
     val model = usersModel()
     val host = remember { SnackbarHostState() }
     var creating by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(Unit) { model.load() }
     MessageEffect(model, host)
     TabScreen(t("Users"), bottomBar, snackbarHost = host, actions = {
@@ -122,8 +123,9 @@ fun UsersScreen(bottomBar: @Composable () -> Unit, onOpen: (Long) -> Unit) {
                 if (model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 AppButton(onClick = { creating = true }, primary = true,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = Dimens.space4, vertical = Dimens.space2)) { Text(t("Create user")) }
+                SearchField(query, { query = it }, Modifier.padding(horizontal = Dimens.space4, vertical = Dimens.space1))
             }
-            items(model.users.orEmpty(), key = { it.id }) { u ->
+            items(matching(model.users.orEmpty(), query), key = { it.id }) { u ->
                 UserRow(u) { onOpen(u.id) }
                 HorizontalDivider()
             }
@@ -132,6 +134,18 @@ fun UsersScreen(bottomBar: @Composable () -> Unit, onOpen: (Long) -> Unit) {
     if (creating) CreateUserDialog(model, onDismiss = { creating = false })
     TemporaryPasswordDialog(model)
 }
+
+/** Users whose name contains [query], case ignored (the web's delete-dialog search). */
+fun matching(users: List<AdminUser>, query: String): List<AdminUser> =
+    query.trim().lowercase().let { q -> if (q.isEmpty()) users else users.filter { q in it.username.lowercase() } }
+
+@Composable
+private fun SearchField(value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) = OutlinedTextField(
+    value, onChange, modifier.fillMaxWidth(), singleLine = true, placeholder = { Text(t("Search users")) },
+    leadingIcon = { Icon(painterResource(R.drawable.ic_search), null) },
+    textStyle = MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
+    keyboardOptions = KeyboardOptions(autoCorrectEnabled = false), shape = RoundedCornerShape(Dimens.radius),
+)
 
 @Composable
 private fun UserRow(u: AdminUser, onClick: () -> Unit) {
@@ -351,6 +365,7 @@ private fun DeleteUserDialog(model: UsersModel, u: AdminUser, onDismiss: () -> U
     var newPassword by rememberSaveable { mutableStateOf("") }
     var mustChange by rememberSaveable { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
+    var query by rememberSaveable { mutableStateOf("") }
     val hasFiles = u.fileCount > 0
     val size = sizeText(u.usedBytes)
     val count = num(u.fileCount)
@@ -368,7 +383,8 @@ private fun DeleteUserDialog(model: UsersModel, u: AdminUser, onDismiss: () -> U
                         RadioRow(t("Transfer the files to:"), transfer) { transfer = true }
                         if (transfer) {
                             Column(Modifier.padding(start = Dimens.space5).selectableGroup()) {
-                                others.forEach { o ->
+                                if (others.size > 8) SearchField(query, { query = it }) // the web shows it from 9 users
+                                matching(others, query).forEach { o ->
                                     RadioRow(o.username + (if (o.isAdmin) " · ${t("Admin")}" else "") + (if (o.disabled) " · ${t("Disabled")}" else ""), to == o.username) { to = o.username }
                                 }
                                 RadioRow(t("+ New user…"), to == null) { to = null }
@@ -380,6 +396,16 @@ private fun DeleteUserDialog(model: UsersModel, u: AdminUser, onDismiss: () -> U
                             }
                         }
                         RadioRow(t("Delete the files permanently"), !transfer) { transfer = false }
+                    }
+                    // Quota preview, as the web: the transfer is allowed, but say so before confirming.
+                    // shortcut: a new receiver gets the server's default quota, which the API does not give; no preview for it.
+                    val receiver = others.firstOrNull { it.username == to }
+                    val quota = receiver?.quotaBytes?.takeIf { it > 0 }
+                    val after = (receiver?.usedBytes ?: 0) + u.usedBytes
+                    if (transfer && receiver != null && quota != null && after > quota) {
+                        Text(t("{name} would use {after} of a {quota} quota. The transfer is allowed, but they will be over their quota.",
+                            "name" to iso(receiver.username), "after" to sizeText(after), "quota" to sizeText(quota)),
+                            color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }

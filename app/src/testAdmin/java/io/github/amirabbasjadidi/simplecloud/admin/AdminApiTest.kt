@@ -86,7 +86,7 @@ class AdminApiTest {
     @Test fun eventsFiltersAndPages() {
         respond(200, """{"events": [{"id": 9, "ts": 1795000000.5, "event": "login_ok", "user": "amir", "ip": "10.0.0.2",
             "details": {}}], "next": 9, "event_types": ["login_ok"], "users": ["amir"]}""")
-        val page = api.events("amir", "login_ok", " photo ", before = 50)
+        val page = api.events("amir", "login_ok", " photo ", before = 50, from = 1000, to = 2000)
         assertEquals(9L, page.next)
         assertEquals(listOf("login_ok"), page.eventTypes)
         val url = server.takeRequest().url
@@ -94,6 +94,22 @@ class AdminApiTest {
         assertEquals("login_ok", url.queryParameter("event"))
         assertEquals("photo", url.queryParameter("q"))
         assertEquals("50", url.queryParameter("before"))
+        assertEquals("1000", url.queryParameter("from"))
+        assertEquals("2000", url.queryParameter("to"))
+    }
+
+    @Test fun dayFilterIsLocalMidnight() {
+        val day = java.time.LocalDate.of(2026, 3, 20)
+        val start = dayStart(day)
+        assertEquals(day.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().epochSecond, start)
+        assertTrue(dayStart(day.plusDays(1)) - start in 82800..90000) // 23-25 h across a clock change
+    }
+
+    @Test fun userSearchIgnoresCase() {
+        fun u(name: String) = AdminUser(id = name.length.toLong(), username = name)
+        val all = listOf(u("Amir"), u("sara"), u("TEST_android_alice"))
+        assertEquals(listOf("TEST_android_alice"), matching(all, " ALI ").map { it.username })
+        assertEquals(all, matching(all, ""))
     }
 
     @Test fun systemStats() {

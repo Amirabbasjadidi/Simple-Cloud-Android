@@ -1,6 +1,22 @@
 package io.github.amirabbasjadidi.simplecloud.admin
 
 import android.app.Application
+import android.icu.text.DateFormat
+import android.icu.util.ULocale
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.util.Date
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -101,9 +117,11 @@ class ActivityModel(app: Application) : AdminModel(app) {
     var user by mutableStateOf<String?>(null)
     var event by mutableStateOf<String?>(null)
     var query by mutableStateOf("")
+    var from by mutableStateOf<LocalDate?>(null)
+    var to by mutableStateOf<LocalDate?>(null)
 
     fun load(more: Boolean = false) = request { api ->
-        val page = io { api.events(user, event, query, if (more) next else null) }
+        val page = io { api.events(user, event, query, if (more) next else null, from?.let(::dayStart), to?.let { dayStart(it.plusDays(1)) }) }
         events = if (more) events.orEmpty() + page.events else page.events
         next = page.next
         page.users?.let { users = it }
@@ -124,6 +142,10 @@ fun ActivityScreen(bottomBar: @Composable () -> Unit) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Dimens.space2)) {
                         Filter(t("All users"), model.user, model.users, { it }, Modifier.weight(1f)) { model.user = it; model.load() }
                         Filter(t("All actions"), model.event, model.types, ::eventLabel, Modifier.weight(1f)) { model.event = it; model.load() }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(Dimens.space2)) {
+                        DateFilter(t("From"), model.from, Modifier.weight(1f)) { model.from = it; model.load() }
+                        DateFilter(t("To"), model.to, Modifier.weight(1f)) { model.to = it; model.load() }
                     }
                     OutlinedTextField(
                         model.query, { model.query = it }, Modifier.fillMaxWidth(), singleLine = true,
@@ -170,6 +192,45 @@ private fun EventRow(e: Event) {
             Text("${t("IP")}: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+}
+
+/** Local midnight of [day] in Unix seconds: the web's `new Date("<day>T00:00")`; "to" is the next midnight. */
+fun dayStart(day: LocalDate): Long = day.atStartOfDay(ZoneId.systemDefault()).toEpochSecond()
+
+/** A day for the From / To buttons; Persian calendar in Persian, like the rest of the dates. */
+@Composable
+private fun dayText(day: LocalDate): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val format = remember(locale) {
+        DateFormat.getDateInstance(DateFormat.SHORT, if (locale.language == "fa") ULocale("fa_IR@calendar=persian") else ULocale.forLocale(locale))
+    }
+    return format.format(Date(dayStart(day) * 1000))
+}
+
+/** "From" / "To" and the day; tap to pick (Material's picker is Gregorian), x to clear. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DateFilter(label: String, day: LocalDate?, modifier: Modifier, onPick: (LocalDate?) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        AppButton(onClick = { open = true }, modifier = Modifier.weight(1f)) {
+            Text(if (day == null) label else "$label ${dayText(day)}", maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (day != null) IconButton(onClick = { onPick(null) }) { Icon(painterResource(R.drawable.ic_x), "${stringResource(R.string.admin_clear)} $label") }
+    }
+    if (!open) return
+    // The picker works in UTC midnights; the day itself is what matters.
+    val state = rememberDatePickerState(initialSelectedDateMillis = day?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli())
+    DatePickerDialog(
+        onDismissRequest = { open = false },
+        confirmButton = {
+            TextButton(onClick = {
+                open = false
+                state.selectedDateMillis?.let { onPick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
+            }) { Text(stringResource(R.string.ok)) }
+        },
+        dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.cancel)) } },
+    ) { DatePicker(state, title = { Text(label, Modifier.padding(start = Dimens.space5, top = Dimens.space4)) }) }
 }
 
 /** A filter menu: [all] (no filter) and each value. */

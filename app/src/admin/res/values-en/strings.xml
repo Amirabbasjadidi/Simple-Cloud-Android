@@ -19,4 +19,5 @@
     <string name="update_required_text">This version of the admin app no longer works with your server. To continue, install version %1$s. This phone stays paired.</string>
     <string name="update_permission_text">To install the update, Android must allow Simple Cloud Admin to install apps. On the next page, turn on “Allow from this source”, then come back.</string>
     <string name="update_notify_title">Simple Cloud Admin %1$s is available</string>
+    <string name="admin_clear">Clear</string>
 </resources>

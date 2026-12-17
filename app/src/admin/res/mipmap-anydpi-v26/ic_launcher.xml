@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The admin app's icon: the web's shield on dark slate, so it never looks like the files app. -->
+<!-- The admin app's icon: the files app's cloud on the same blue, with a key inside. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/admin_icon" />
+    <background android:drawable="@color/primary" />
     <foreground android:drawable="@drawable/admin_launcher_foreground" />
     <monochrome android:drawable="@drawable/admin_launcher_foreground" />
 </adaptive-icon>

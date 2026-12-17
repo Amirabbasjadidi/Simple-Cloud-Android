@@ -23,8 +23,8 @@ android {
         minSdk = 26
         targetSdk = 37
         // The release workflow passes both from the git tag (v1.4.2 → 1.4.2 / 10402); local builds use these.
-        versionCode = providers.gradleProperty("versionCode").orNull?.toInt() ?: 10324
-        versionName = providers.gradleProperty("versionName").orNull ?: "1.3.24"
+        versionCode = providers.gradleProperty("versionCode").orNull?.toInt() ?: 10325
+        versionName = providers.gradleProperty("versionName").orNull ?: "1.3.25"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
