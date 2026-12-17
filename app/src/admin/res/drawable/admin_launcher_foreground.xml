@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The web's "shield" icon (static/icons.svg), 2x, centred in the 108dp canvas like launcher_foreground. -->
+<!-- The files app's launcher cloud (launcher_foreground), a little larger, with a key inside: the same brand, marked as
+     the admin app. Stroke 1.35 at 2.6x = the main icon's 3.5dp line. Fits the 66dp safe zone of the 108dp canvas. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <group android:translateX="30" android:translateY="30" android:scaleX="2" android:scaleY="2">
-        <path android:pathData="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6zM9 12l2 2 4-4" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.75"
+    <group android:translateX="22.3" android:translateY="26.4" android:scaleX="2.6" android:scaleY="2.6">
+        <path android:pathData="M7 18h10.5a4.5 4.5 0 0 0 .6-8.96A6 6 0 0 0 6.4 10.1 4 4 0 0 0 7 18z" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.35"
+            android:strokeLineCap="round" android:strokeLineJoin="round" />
+        <!-- key: ring, shaft, two teeth -->
+        <path android:pathData="M11.5 12.6a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 1 1 3.6 0zM11.5 12.6h5.4M15.1 12.6v1.7M16.9 12.6v1.4" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.2"
             android:strokeLineCap="round" android:strokeLineJoin="round" />
     </group>
 </vector>

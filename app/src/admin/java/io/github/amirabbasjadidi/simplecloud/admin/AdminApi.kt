@@ -126,10 +126,13 @@ fun ApiClient.saveServerSettings(change: JsonObject) {
     send<JsonObject>("PATCH", "api/admin/settings", change)
 }
 
-fun ApiClient.events(user: String?, event: String?, query: String?, before: Long?): Events = get("api/admin/events") {
+/** [from] (inclusive) and [to] (exclusive) are Unix seconds. */
+fun ApiClient.events(user: String?, event: String?, query: String?, before: Long?, from: Long? = null, to: Long? = null): Events = get("api/admin/events") {
     user?.let { addQueryParameter("user", it) }
     event?.let { addQueryParameter("event", it) }
     query?.takeIf { it.isNotBlank() }?.let { addQueryParameter("q", it.trim()) }
+    from?.let { addQueryParameter("from", it.toString()) }
+    to?.let { addQueryParameter("to", it.toString()) }
     before?.let { addQueryParameter("before", it.toString()) }
 }
 

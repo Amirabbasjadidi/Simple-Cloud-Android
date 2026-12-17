@@ -22,4 +22,5 @@
     <string name="update_required_text">این نسخهٔ اپ مدیریت دیگر با سرور شما کار نمی‌کند. برای ادامه، نسخهٔ \u2068%1$s\u2069 را نصب کنید. اتصال این گوشی می‌ماند.</string> <!-- app-only -->
     <string name="update_permission_text">برای نصب به‌روزرسانی، اندروید باید به اپ مدیریت سیمپل کلاد اجازهٔ نصب برنامه بدهد. در صفحهٔ بعد «اجازه از این منبع» را روشن کنید و برگردید.</string> <!-- app-only -->
     <string name="update_notify_title">نسخهٔ \u2068%1$s\u2069 اپ مدیریت آماده است</string> <!-- app-only -->
+    <string name="admin_clear">پاک کردن</string> <!-- app-only -->
 </resources>

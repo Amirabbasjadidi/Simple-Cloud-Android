@@ -1,7 +1,19 @@
 package io.github.amirabbasjadidi.simplecloud.admin
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -65,8 +77,22 @@ fun AdminShell(openSettings: Boolean, onSettingsOpened: () -> Unit) {
             onSettingsOpened()
         }
     }
-    val bar: @Composable () -> Unit = { BottomBar(nav) }
+    // Like the files app: a side rail from 600dp (landscape, tablets), else the bottom bar.
+    val wide = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() } >= 600.dp
+    val bar: @Composable () -> Unit = { if (!wide) BottomBar(nav) }
     val back = { nav.popBackStack(); Unit }
+    if (wide) {
+        Row(Modifier.fillMaxSize()) {
+            SideRail(nav)
+            Box(Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))) { Host(nav, bar, back) }
+        }
+    } else {
+        Host(nav, bar, back)
+    }
+}
+
+@Composable
+private fun Host(nav: NavHostController, bar: @Composable () -> Unit, back: () -> Unit) {
     NavHost(nav, startDestination = UsersTab, modifier = Modifier.fillMaxSize()) {
         navigation<UsersTab>(startDestination = UsersRoute) {
             composable<UsersRoute> { UsersScreen(bar, onOpen = { nav.navigate(UserRoute(it)) }) }
@@ -92,6 +118,21 @@ private fun NavHostController.openTab(tab: Tab) = navigate(tab.route) {
     popUpTo(graph.findStartDestination().id) { saveState = true }
     launchSingleTop = true
     restoreState = true
+}
+
+@Composable
+private fun SideRail(nav: NavHostController) {
+    val entry by nav.currentBackStackEntryAsState()
+    NavigationRail {
+        Tab.entries.forEach { tab ->
+            NavigationRailItem(
+                selected = entry?.destination?.hierarchy?.any { it.hasRoute(tab.route::class) } == true,
+                onClick = { nav.openTab(tab) },
+                icon = { Icon(painterResource(tab.icon), contentDescription = null) },
+                label = { Text(tab.label(), maxLines = 1) },
+            )
+        }
+    }
 }
 
 @Composable

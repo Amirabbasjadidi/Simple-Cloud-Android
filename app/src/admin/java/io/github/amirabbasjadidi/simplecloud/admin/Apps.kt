@@ -62,6 +62,9 @@ class AppsModel(private val app: Application) : AdminModel(app) {
     /** What the long request is doing (downloading from GitHub, uploading). */
     var working by mutableStateOf<String?>(null)
         private set
+    /** 0..1 while an upload is being sent (its size known); null otherwise. */
+    var progress by mutableStateOf<Float?>(null)
+        private set
     var notesFa by mutableStateOf("")
     var notesEn by mutableStateOf("")
     var minVersion by mutableStateOf("")
@@ -104,6 +107,7 @@ class AppsModel(private val app: Application) : AdminModel(app) {
                     }
                 } finally {
                     working = null
+                    progress = null
                 }
             }
         }
@@ -124,7 +128,21 @@ class AppsModel(private val app: Application) : AdminModel(app) {
             override fun contentType(): MediaType = APK_TYPE
             override fun contentLength() = size
             override fun writeTo(sink: BufferedSink) {
-                (resolver.openInputStream(uri) ?: throw java.io.IOException("cannot open")).source().use { sink.writeAll(it) }
+                var sent = 0L
+                if (size > 0) progress = 0f
+                (resolver.openInputStream(uri) ?: throw java.io.IOException("cannot open")).source().use { src ->
+                    val buffer = okio.Buffer()
+                    while (true) {
+                        val n = src.read(buffer, 65536)
+                        if (n < 0) break
+                        sink.write(buffer, n)
+                        sent += n
+                        if (size > 0) {
+                            val p = (sent.toFloat() / size).coerceAtMost(1f)
+                            if (p - (progress ?: 0f) >= 0.01f || p == 1f) progress = p // at most ~100 updates
+                        }
+                    }
+                }
             }
         }
         install(adminApp = false, doing = t("Upload")) { api, force -> api.uploadApk(body, name, force) }
@@ -155,8 +173,14 @@ fun AppsScreen(onBack: () -> Unit) {
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(model::upload) }
     SubScreen(stringResource(R.string.admin_apps), onBack, host) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(vertical = Dimens.space2)) {
-            if (model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            model.working?.let { Text(it, Modifier.padding(horizontal = Dimens.space4, vertical = Dimens.space2), style = MaterialTheme.typography.bodyMedium) }
+            if (model.busy && model.progress == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+            model.working?.let { doing ->
+                val p = model.progress
+                // Sent but not answered yet: the server is checking the APK.
+                Text(if (p == null) doing else "$doing · ${pct(p * 100.0)}", Modifier.padding(horizontal = Dimens.space4, vertical = Dimens.space2),
+                    style = MaterialTheme.typography.bodyMedium)
+                if (p != null) LinearProgressIndicator(progress = { p }, modifier = Modifier.fillMaxWidth().padding(horizontal = Dimens.space4))
+            }
             if (!model.loaded) return@Column
             SectionTitle(t("Android app"))
             Text(t("Phones on your network install and update the app from this server, without the internet. Upload the signed APK by hand, or let the server download the latest GitHub release."),
